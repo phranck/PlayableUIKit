@@ -1,6 +1,6 @@
 /** @file The displays of the app. The kit knows every dot and its light, and the page only puts them on a canvas. */
 import { KitModule } from './module.js';
-import { ALIGNMENT, FACE, RUN, RUN_NUMBERS } from './values.js';
+import { ALIGNMENT, FACE, MOST_BANDS, RUN, RUN_NUMBERS } from './values.js';
 
 /** Bytes an ellipsis and the closing zero need. */
 const CUT_ROOM = new TextEncoder().encode('…\0').length;
@@ -68,9 +68,18 @@ export class DisplayKit {
     return this.kit.exports.page_run_place(start, steps, forward, seconds);
   }
 
-  /** Makes bars for so many bands. */
-  openLevels(count) {
-    return new Levels(this, this.kit.exports.page_open_levels(count), count);
+  /**
+   * Opens levels for an analyzer. Check the count before WebAssembly converts it to a 32-bit integer.
+   * @param {number} count whole number of bands from `1` through `MOST_BANDS`
+   * @param {{remember?: boolean}} [options] `remember` is true for the oscilloscope and the waterfall, which also show what was heard a moment ago. Such levels take longer to come to rest. Without it, `false`
+   * @returns {Levels} the levels to release with `close`
+   * @throws {RangeError} if the band count is invalid or the kit runs out of memory
+   */
+  openLevels(count, { remember = false } = {}) {
+    if (!Number.isInteger(count) || count < 1 || count > MOST_BANDS) {
+      throw new RangeError(`The band count must be an integer from 1 to ${MOST_BANDS}.`);
+    }
+    return new Levels(this, this.kit.exports.page_open_levels(count), count, remember);
   }
 
   /** The color of a tone as 0xRRGGBB. The parameters are one of `PHOSPHOR` and one of `TONE`. */
@@ -192,6 +201,16 @@ export class Display {
   }
 
   /**
+   * Draws an analyzer over the whole display.
+   * @param {Levels} levels the sound
+   * @param {number} style one of `STYLE`
+   * @param {number} [inset] dots that stay free at every edge. The waterfall does not read it. 0 by default
+   */
+  drawAnalyzer(levels, style, inset = 0) {
+    this.#kit.exports.page_draw_analyzer(this.#at, inset, levels.at, style, levels.history);
+  }
+
+  /**
    * The dots as a picture of one pixel for each. A dot without light is clear.
    * @returns {import('./module.js').Picture}
    */
@@ -202,26 +221,36 @@ export class Display {
 
 /** How loud each band of a sound is, with the marks above the bars. It lies in the memory of the kit until `close`. */
 export class Levels {
-  /** Its address. `Display.drawBars` reads it. */
+  /** Its address. `Display` reads it. */
   at;
+  /** Address of the waves and spectra for `Display.drawAnalyzer`, or `0` for bars alone. */
+  history = 0;
   #kit;
   #count;
 
   /**
-   * Use `DisplayKit.openLevels`.
+   * Owns the levels from `DisplayKit.openLevels` and their optional history until `close`.
    * @param {DisplayKit} displays
    * @param {number} at its address
-   * @param {number} count the number of its bands
+   * @param {number} count number of bands from `1` through `MOST_BANDS`
+   * @param {boolean} [remember=false] keep waves and spectra for the oscilloscope and waterfall
+   * @throws {RangeError} if either allocation fails
    */
-  constructor(displays, at, count) {
-    if (!at) throw new RangeError('The kit has no memory left.');
+  constructor(displays, at, count, remember = false) {
     this.#kit = displays.kit;
     this.at = at;
     this.#count = count;
+    if (at && remember) this.history = this.#kit.exports.page_open_history();
+    if (!at || (remember && !this.history)) {
+      this.close();
+      throw new RangeError('The kit has no memory left.');
+    }
   }
 
-  /** Releases them. */
+  /** Releases the levels and any waves and spectra they keep. */
   close() {
+    if (this.history) this.#kit.exports.free(this.history);
+    this.history = 0;
     this.#kit.exports.free(this.at);
     this.at = 0;
   }
@@ -233,15 +262,31 @@ export class Levels {
 
   /** Takes up how loud each band is, 0 to 1, from low to high. */
   take(reading) {
-    const bytes = new Uint8Array(Float32Array.from(reading).buffer);
-    this.#kit.within(hold => this.#kit.exports.display_levels_take(this.at, hold(bytes), reading.length));
+    this.#kit.within(hold => this.#kit.exports.display_levels_take(this.at, hold(this.#bytesOf(reading)), reading.length));
+  }
+
+  /**
+   * Keeps samples for the next `advance`. Levels without a history ignore them.
+   * @param {ArrayLike<number>} samples values from `-1` to `1`, the latest last. At most `HEARD_SAMPLES` are read.
+   */
+  hear(samples) {
+    if (!this.history) return;
+    this.#kit.within(hold => this.#kit.exports.display_history_hear(this.history, hold(this.#bytesOf(samples)), samples.length));
   }
 
   /**
    * Moves on to a time in seconds. Without sound everything falls.
+   * @param {number} seconds time on a clock that never goes back
+   * @param {boolean} sounding whether to use the waiting readings and samples
    * @returns {boolean} whether something is left to show
    */
   advance(seconds, sounding) {
+    if (this.history) return Boolean(this.#kit.exports.display_levels_advance_with_history(this.at, this.history, seconds, sounding));
     return Boolean(this.#kit.exports.display_levels_advance(this.at, seconds, sounding));
+  }
+
+  /** Numbers in single precision, as the kit reads them. */
+  #bytesOf(numbers) {
+    return new Uint8Array(Float32Array.from(numbers).buffer);
   }
 }

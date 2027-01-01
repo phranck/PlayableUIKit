@@ -16,6 +16,8 @@
 #define EXAMPLES_MOST 320
 /** @brief The most pieces of memory they keep. */
 #define EXAMPLES_KEPT 1024
+/** @brief The most displays a host draws into, one for each style of an analyzer. */
+#define EXAMPLES_DRAWN 4
 /** @brief The most views of an example. */
 #define EXAMPLE_VIEWS 6
 /** @brief Points of metal around a component at least. */
@@ -50,16 +52,17 @@ typedef struct {
 } example;
 
 struct examples {
-    control_metal metal;        /**< @brief The metal of all of them. */
-    const ui_font *font;        /**< @brief The font of every printed word. */
-    ui_picture *icon;           /**< @brief A square picture, such as the icon of an app. */
-    ui_picture *flag;           /**< @brief A wide picture, such as a flag. */
-    display *drawing;           /**< @brief What a host draws into a display, such as the bars of an analyzer. */
-    example all[EXAMPLES_MOST]; /**< @brief The examples. */
-    int count;                  /**< @brief Their number. */
-    void *kept[EXAMPLES_KEPT];  /**< @brief Memory of the states. */
-    int kept_count;             /**< @brief Number of its pieces. */
-    bool failed;                /**< @brief True when memory or room ran out. */
+    control_metal metal;               /**< @brief The metal of all of them. */
+    const ui_font *font;               /**< @brief The font of every printed word. */
+    ui_picture *icon;                  /**< @brief A square picture, such as the icon of an app. */
+    ui_picture *flag;                  /**< @brief A wide picture, such as a flag. */
+    display *drawings[EXAMPLES_DRAWN]; /**< @brief What a host draws into displays, such as an analyzer. */
+    int drawing_count;                 /**< @brief Their number. */
+    example all[EXAMPLES_MOST];        /**< @brief The examples. */
+    int count;                         /**< @brief Their number. */
+    void *kept[EXAMPLES_KEPT];         /**< @brief Memory of the states. */
+    int kept_count;                    /**< @brief Number of its pieces. */
+    bool failed;                       /**< @brief True when memory or room ran out. */
 };
 
 /** @brief What an example is called. */

@@ -67,6 +67,7 @@ int main(int count, char *arguments[]) {
     test_letters();
     test_display();
     test_levels();
+    test_analyzer();
     test_glass();
     test_screen();
     test_list();

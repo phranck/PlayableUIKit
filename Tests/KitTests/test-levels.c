@@ -5,6 +5,7 @@
 #include "check.h"
 #include <displays/levels.h>
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
 /** @brief Rows of the bars in these tests. */
@@ -68,6 +69,11 @@ static void bars_are_drawn(void) {
     // 1.3 times half of the five rows on either side
     CHECK(lit_in(shown, 0) == 6 && lit_in(shown, 4) == 2, "%d and %d dots", lit_in(shown, 0), lit_in(shown, 4));
     display_clear(shown);
+    // A single band goes to the last bar. In single precision, `0.65F` times ten rounds to exactly six and a half.
+    const display_levels single = {.count = 1, .bands = {0.65F}};
+    display_draw_analyzer(shown, 0, &single, NULL, false);
+    CHECK(lit_in(shown, 0) == 1 && lit_in(shown, 4) == 7, "single band reached %d and %d", lit_in(shown, 0), lit_in(shown, 4));
+    display_clear(shown);
     // The middle one of three bars lies between the two bands
     const display_levels slope = {.count = 2, .bands = {1.0F, 0.0F}};
     display *wide = display_open(12, ROWS, DISPLAY_BLUE);
@@ -93,7 +99,20 @@ static void the_analyzer_fills_its_display(void) {
     display_close(shown);
 }
 
+/** @brief Hosts allocate arrays of levels and may keep either drawing function as a callback with a Boolean argument. */
+static void hosts_can_keep_their_levels_and_callbacks(void) {
+    CHECK(sizeof(display_levels) == offsetof(display_levels, time) + sizeof(double), "unexpected stride of channel levels");
+    CHECK(
+        _Generic(&display_draw_bars, void (*)(display *, display_area, const display_levels *, int, bool): true, default: false),
+        "the bar callback changed");
+    CHECK(_Generic(&display_draw_analyzer,
+              void (*)(display *, int, const display_levels *, const display_levels *, bool): true,
+              default: false),
+          "the analyzer callback changed");
+}
+
 void test_levels(void) {
+    hosts_can_keep_their_levels_and_callbacks();
     bars_rise_and_fall();
     bars_are_drawn();
     the_analyzer_fills_its_display();

@@ -55,6 +55,11 @@ static const named FACE[] = {
     {"small", DISPLAY_SMALL}, {"name", DISPLAY_NAME}, {"number", DISPLAY_NUMBER}, {"tiny", DISPLAY_TINY}};
 /** @brief Where a short text stands. */
 static const named ALIGNMENT[] = {{"left", DISPLAY_LEFT}, {"center", DISPLAY_CENTER}, {"right", DISPLAY_RIGHT}};
+/** @brief The styles of an analyzer. */
+static const named STYLE[] = {{"fromFloor", DISPLAY_FROM_FLOOR},
+                              {"fromMiddle", DISPLAY_FROM_MIDDLE},
+                              {"oscilloscope", DISPLAY_OSCILLOSCOPE},
+                              {"waterfall", DISPLAY_WATERFALL}};
 /** @brief Fields of ::display_run. */
 static const named RUN[] = {
     {"start", PLACE(display_run, start)}, {"steps", PLACE(display_run, steps)}, {"forward", PLACE(display_run, forward)}};
@@ -99,6 +104,8 @@ static void write_js(void) {
     write_number("DISPLAY_PAD", (double)DISPLAY_PAD, "Points of glass between the edge of a display and its first dot.");
     write_number("DISPLAY_CORNER", (double)DISPLAY_CORNER, "Radius of the corners of a display in points.");
     write_number("MOST_BANDS", DISPLAY_MOST_BANDS, "The most bands of an analyzer.");
+    write_names("STYLE", STYLE, UI_COUNT(STYLE), "Values of `display_style`, how an analyzer shows the sound.");
+    write_number("HEARD_SAMPLES", DISPLAY_HEARD_SAMPLES, "The samples an analyzer reads at once.");
 }
 
 /** @brief Writes the values for style sheets. */

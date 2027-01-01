@@ -1,6 +1,6 @@
 /**
  * @file example-displays.c
- * @brief Examples of displays with texts, with a drawing of the host and with a list.
+ * @brief Examples of displays with texts, with an analyzer the host draws and with a list.
  */
 #include "making.h"
 #include <controls/recess.h>
@@ -8,6 +8,7 @@
 #include <displays/list.h>
 #include <displays/screen.h>
 #include <kit/number.h>
+#include <stdlib.h>
 
 /** @brief Width of the glass in points. */
 #define GLASS_WIDTH 270.0F
@@ -19,6 +20,8 @@
 #define LOW_ROWS 20
 /** @brief Height of a glass with several lines. */
 #define HIGH_GLASS 90.0F
+/** @brief Rows behind it. */
+#define HIGH_ROWS 40
 /** @brief Height of a list with four lines. */
 #define LIST_GLASS 154.0F
 /** @brief The place of the pointer over the second line of a list. */
@@ -29,7 +32,9 @@
 #define BANDS 32
 /** @brief The loudest band comes again after so many. */
 #define WAVE 9
-/** @brief Seconds until the bars of the analyzer have risen. */
+/** @brief Samples of a swing of its tone, a multiple of four. */
+#define TONE_SAMPLES 300
+/** @brief Seconds from one picture of the analyzer to the next. */
 #define RISEN 0.05
 /** @brief A text that is longer than a display. */
 #define LONG_TEXT "Everything is playable, also what is longer than its display"
@@ -41,6 +46,15 @@ typedef struct {
     display_phosphor phosphor; /**< @brief Color of its light. */
     display_text text;         /**< @brief The text. */
 } named_screen;
+
+/** @brief An analyzer and its name. */
+typedef struct {
+    const char *name;    /**< @brief Name of the example. */
+    float height;        /**< @brief Height of its glass. */
+    int rows;            /**< @brief Rows behind it. */
+    display_style style; /**< @brief Its style. */
+    int pictures;        /**< @brief How many pictures of the sound have been shown by then. */
+} named_analyzer;
 
 /** @brief A list and its name. */
 typedef struct {
@@ -118,6 +132,14 @@ static const named_screen SCREENS[] = {
     {"Empty", LOW_GLASS, DISPLAY_BLUE, {.text = "", .line = {.length = COLUMNS}}},
 };
 
+/** @brief The styles of an analyzer, in the order of their pictures. */
+static const named_analyzer ANALYZERS[] = {
+    {"Drawing of the host", LOW_GLASS, LOW_ROWS, DISPLAY_FROM_FLOOR, 1},
+    {"Bars from the middle", LOW_GLASS, LOW_ROWS, DISPLAY_FROM_MIDDLE, 1},
+    {"Oscilloscope", HIGH_GLASS, HIGH_ROWS, DISPLAY_OSCILLOSCOPE, 45},
+    {"Waterfall", HIGH_GLASS, HIGH_ROWS, DISPLAY_WATERFALL, 45},
+};
+
 /** @brief The chapters of an episode. */
 static const display_list_line CHAPTERS[] = {
     {.title = "Welcome", .behind = "00:00"},
@@ -166,27 +188,70 @@ static void begin_glass(examples *set, example_title title, float height) {
 }
 
 /**
- * @brief The bars of an analyzer, which a host draws.
+ * @brief Plays a made-up sound on by a picture.
+ * @param levels  its levels
+ * @param history the accompanying waves and spectra
+ * @param picture the number of the picture, from 0
+ */
+static void play_picture(display_levels *levels, display_history *history, int picture) {
+    float reading[BANDS];
+    for (int band = 0; band < BANDS; band++) {
+        reading[band] = (float)((band + picture) % WAVE + 1) / (float)WAVE;
+    }
+    float samples[DISPLAY_HEARD_SAMPLES];
+    for (int index = 0; index < DISPLAY_HEARD_SAMPLES; index++) {
+        // A tone with straight sides that grows louder again and again
+        const int place = index % TONE_SAMPLES;
+        const int away = (place < TONE_SAMPLES / 2 ? place : TONE_SAMPLES - place) - TONE_SAMPLES / 4;
+        samples[index] = reading[0] * (float)away / (float)TONE_SAMPLES;
+    }
+    display_levels_take(levels, reading, BANDS);
+    display_history_hear(history, samples, DISPLAY_HEARD_SAMPLES);
+    (void)display_levels_advance_with_history(levels, history, RISEN * (double)(picture + 1), true);
+}
+
+/**
+ * @brief An analyzer, which a host draws.
+ * @param set    the examples
+ * @param shown  its style, its name and its size
+ * @param levels the sound
+ * @param history its waves and spectra
+ */
+static void make_analyzer(examples *set, const named_analyzer *shown, const display_levels *levels,
+                          const display_history *history) {
+    display *const drawing = set->drawing_count < EXAMPLES_DRAWN ? display_open(COLUMNS, shown->rows, DISPLAY_BLUE) : NULL;
+    if (drawing == NULL) {
+        set->failed = true;
+        return;
+    }
+    set->drawings[set->drawing_count] = drawing;
+    set->drawing_count++;
+    display_draw_analyzer_style(drawing, 0, levels, NULL, shown->style, history);
+    const display_screen screen = {.pane = {.phosphor = DISPLAY_BLUE, .width = GLASS_WIDTH, .height = shown->height},
+                                   .drawing = drawing};
+    begin_glass(set, (example_title){"Display", shown->name}, shown->height);
+    example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
+}
+
+/**
+ * @brief The analyzer in each style.
  * @param set the examples
  */
-static void make_drawing(examples *set) {
-    set->drawing = display_open(COLUMNS, LOW_ROWS, DISPLAY_BLUE);
-    if (set->drawing == NULL) {
+static void make_analyzers(examples *set) {
+    display_history *const history = calloc(1U, sizeof *history);
+    if (history == NULL) {
         set->failed = true;
         return;
     }
     display_levels levels = {.count = BANDS};
-    float reading[BANDS];
-    for (int band = 0; band < BANDS; band++) {
-        reading[band] = (float)(band % WAVE + 1) / (float)WAVE;
+    int played = 0;
+    for (int index = 0; index < UI_COUNT(ANALYZERS); index++) {
+        for (; played < ANALYZERS[index].pictures; played++) {
+            play_picture(&levels, history, played);
+        }
+        make_analyzer(set, &ANALYZERS[index], &levels, history);
     }
-    display_levels_take(&levels, reading, BANDS);
-    (void)display_levels_advance(&levels, RISEN, true);
-    display_draw_analyzer(set->drawing, 0, &levels, NULL, false);
-    const display_screen screen = {.pane = {.phosphor = DISPLAY_BLUE, .width = GLASS_WIDTH, .height = LOW_GLASS},
-                                   .drawing = set->drawing};
-    begin_glass(set, (example_title){"Display", "Drawing of the host"}, LOW_GLASS);
-    example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
+    free(history);
 }
 
 /**
@@ -300,6 +365,6 @@ void make_displays(examples *set) {
         begin_glass(set, (example_title){"Display", shown->name}, shown->height);
         example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
     }
-    make_drawing(set);
+    make_analyzers(set);
     make_lists(set);
 }

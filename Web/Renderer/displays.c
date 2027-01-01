@@ -191,15 +191,24 @@ EMSCRIPTEN_KEEPALIVE int page_run_place(int start, int steps, int forward, doubl
 /**
  * @brief Makes levels without any sound.
  * @param count bands in use, 1 to #DISPLAY_MOST_BANDS
- * @return the levels, which `free` releases, or NULL when memory runs out
+ * @return the levels, which `free` releases, or NULL for an invalid count or when memory runs out
  */
 EMSCRIPTEN_KEEPALIVE display_levels *page_open_levels(int count) {
+    if (count < 1 || count > DISPLAY_MOST_BANDS) {
+        return NULL;
+    }
     display_levels *const levels = malloc(sizeof *levels);
     if (levels != NULL) {
         *levels = (display_levels){.count = count};
     }
     return levels;
 }
+
+/**
+ * @brief Makes an empty history for #DISPLAY_OSCILLOSCOPE and #DISPLAY_WATERFALL.
+ * @return the history, which `free` releases, or NULL when memory runs out
+ */
+EMSCRIPTEN_KEEPALIVE display_history *page_open_history(void) { return calloc(1U, sizeof(display_history)); }
 
 /**
  * @brief The heights of the bars.
@@ -219,4 +228,17 @@ EMSCRIPTEN_KEEPALIVE const float *page_bands(const display_levels *levels) { ret
  */
 EMSCRIPTEN_KEEPALIVE void page_draw_bars(display *shown, int column, int row, int rows, const display_levels *levels, int bars) {
     display_draw_bars(shown, (display_area){.column = column, .row = row, .rows = rows}, levels, bars, false);
+}
+
+/**
+ * @brief Draws an analyzer over a whole display, see display_draw_analyzer_style().
+ * @param shown   the display
+ * @param inset   dots that stay free at every edge except in the waterfall
+ * @param levels  the sound
+ * @param style   a ::display_style
+ * @param history the waves and spectra, or NULL for bars alone
+ */
+EMSCRIPTEN_KEEPALIVE void page_draw_analyzer(display *shown, int inset, const display_levels *levels, int style,
+                                             const display_history *history) {
+    display_draw_analyzer_style(shown, inset, levels, NULL, (display_style)style, history);
 }

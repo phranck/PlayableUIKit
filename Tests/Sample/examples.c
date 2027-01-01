@@ -187,7 +187,9 @@ void examples_close(examples *set) {
     for (int index = 0; index < set->kept_count; index++) {
         free(set->kept[index]);
     }
-    display_close(set->drawing);
+    for (int index = 0; index < set->drawing_count; index++) {
+        display_close(set->drawings[index]);
+    }
     ui_picture_close(set->icon);
     ui_picture_close(set->flag);
     free(set);

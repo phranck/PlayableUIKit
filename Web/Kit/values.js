@@ -167,3 +167,7 @@ export const DISPLAY_PAD = 5;
 export const DISPLAY_CORNER = 6;
 /** The most bands of an analyzer. */
 export const MOST_BANDS = 48;
+/** Values of `display_style`, how an analyzer shows the sound. */
+export const STYLE = Object.freeze({ fromFloor: 0, fromMiddle: 1, oscilloscope: 2, waterfall: 3 });
+/** The samples an analyzer reads at once. */
+export const HEARD_SAMPLES = 2048;

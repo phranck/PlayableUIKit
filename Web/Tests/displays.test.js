@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { DisplayKit } from '../Kit/displays.js';
-import { ALIGNMENT, DISPLAY_CORNER, FACE, MOST_BANDS, PHOSPHOR, TONE } from '../Kit/values.js';
+import { ALIGNMENT, DISPLAY_CORNER, FACE, HEARD_SAMPLES, MOST_BANDS, PHOSPHOR, STYLE, TONE } from '../Kit/values.js';
 
 const MODULE = new URL('../build/player.wasm', import.meta.url);
 
@@ -101,6 +101,33 @@ test('a line that is too long runs, and a short one stands where it should', () 
   for (const each of [long.picture, short.picture, display]) each.close();
 });
 
+test('levels need a whole number of bands within the capacity of the analyzer', () => {
+  for (const remember of [false, true]) {
+    for (const count of [1.5, 0, MOST_BANDS + 1, 2 ** 32 + 1, NaN, Infinity]) {
+      assert.throws(() => kit.openLevels(count, { remember }).close(), RangeError, `count=${count}, remember=${remember}`);
+    }
+    for (const count of [1, MOST_BANDS]) {
+      /** Both ends of the range must expose exactly the requested bands. */
+      const levels = kit.openLevels(count, { remember });
+      assert.equal(levels.bands.length, count);
+      levels.close();
+    }
+  }
+});
+
+test('WebAssembly refuses band counts outside the analyzer capacity even when called directly', () => {
+  for (const count of [-1, 0, MOST_BANDS + 1]) {
+    /** A direct caller owns any memory the module hands back. */
+    const at = kit.kit.exports.page_open_levels(count);
+    if (at) kit.kit.exports.free(at);
+    assert.equal(at, 0, `count=${count}`);
+  }
+});
+
+test('WebAssembly keeps the single band count argument of the original levels export', () => {
+  assert.equal(kit.kit.exports.page_open_levels.length, 1);
+});
+
 test('bars rise with the sound and fall without it', () => {
   const levels = kit.openLevels(MOST_BANDS), display = kit.open(4 * MOST_BANDS, 20, PHOSPHOR.blue);
   levels.advance(1, true);
@@ -113,6 +140,30 @@ test('bars rise with the sound and fall without it', () => {
   assert.ok(levels.bands[0] < 1);
   let time = 1.1;
   while (levels.advance((time += 0.05), false)) assert.ok(time < 5);
+  for (const each of [levels, display]) each.close();
+});
+
+test('an oscilloscope shows the samples, and a waterfall what was heard before', () => {
+  const levels = kit.openLevels(MOST_BANDS, { remember: true }), display = kit.open(40, 21, PHOSPHOR.blue);
+  levels.advance(1, true);
+  levels.take(Array.from({ length: MOST_BANDS }, () => 1));
+  levels.hear(Array.from({ length: HEARD_SAMPLES }, () => -1));
+  assert.ok(levels.advance(1.1, true));
+  display.drawAnalyzer(levels, STYLE.oscilloscope);
+  // A loud sample is pressed together. -1 lies at -0.98 of the ten rows below the middle
+  assert.equal(drawn(display)[20], '#'.repeat(40));
+  display.clear();
+  for (let time = 1.1; time < 3; time += 0.02) {
+    levels.take(Array.from({ length: MOST_BANDS }, () => 1));
+    levels.advance(time, true);
+  }
+  display.drawAnalyzer(levels, STYLE.waterfall);
+  const full = drawn(display).join('').split('#').length;
+  let time = 3;
+  while (levels.advance((time += 0.05), false)) assert.ok(time < 8);
+  display.clear();
+  display.drawAnalyzer(levels, STYLE.waterfall);
+  assert.ok(drawn(display).join('').split('#').length < full);
   for (const each of [levels, display]) each.close();
 });
 

@@ -85,6 +85,9 @@ void test_display(void);
 /** @brief Tests of the bars of an analyzer. */
 void test_levels(void);
 
+/** @brief Tests of the four styles of an analyzer. */
+void test_analyzer(void);
+
 /** @brief Tests of the glass of a display and the lines between its dots. */
 void test_glass(void);
 
