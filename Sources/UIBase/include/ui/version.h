@@ -9,6 +9,6 @@
 #define UI_VERSION_H
 
 /** @brief The version of the kit, without the `v` of its tag. */
-#define UI_VERSION "0.1.2"
+#define UI_VERSION "0.1.3"
 
 #endif
