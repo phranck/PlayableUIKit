@@ -1,0 +1,34 @@
+# Rules for all C code of the kit. `Scripts/check.sh` runs them, and every finding is an error.
+#
+# These checks are off:
+# - DeprecatedOrUnsafeBufferHandling asks for functions like `fprintf_s`, which neither macOS nor Linux has.
+# - easily-swappable-parameters objects to every place that is given as `x` and `y`.
+# - magic-numbers objects to the coordinates of a drawing, which stand in the drawing. Other numbers have a name.
+# - include-cleaner objects to a header that brings the headers it builds on.
+# - math-missing-parentheses asks for `(a * b) + c`.
+# - trailing-comma would make clang-format put every value of a table on a line of its own.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  misc-*,
+  readability-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -bugprone-easily-swappable-parameters,
+  -readability-magic-numbers,
+  -misc-include-cleaner,
+  -readability-math-missing-parentheses,
+  -readability-trailing-comma
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(UIBase|UIBooks|UITitles|KitTests|Sample)/'
+CheckOptions:
+  # No name has a single letter, apart from coordinates, the channels of a color, and the variables of FIPS 180-4.
+  readability-identifier-length.MinimumVariableNameLength: 2
+  readability-identifier-length.MinimumParameterNameLength: 2
+  readability-identifier-length.MinimumLoopCounterNameLength: 2
+  readability-identifier-length.IgnoredVariableNames: '^[xywha-f]$'
+  readability-identifier-length.IgnoredParameterNames: '^[xywha-d]$'
+  readability-identifier-length.IgnoredLoopCounterNames: '^[xy]$'
+  # A comparison is an `int` in C, so every condition would need a cast.
+  readability-implicit-bool-conversion.AllowLogicalOperatorConversion: true

@@ -1,0 +1,11 @@
+# Layout of all C code of the kit. `Scripts/check.sh` holds the code to it.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 130
+AllowShortFunctionsOnASingleLine: All
+BreakStringLiterals: false
+SortIncludes: CaseSensitive
+AlignTrailingComments:
+  Kind: Always
+Cpp11BracedListStyle: true
+InsertNewlineAtEOF: true

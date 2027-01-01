@@ -1,0 +1,101 @@
+name: Checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+# A newer push replaces the running checks of its pull request.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    # Naming the shell turns on `pipefail`.
+    shell: bash
+jobs:
+  scripts:
+    name: Scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get actionlint and ShellCheck
+        env:
+          ACTIONLINT: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          SHELLCHECK: 0.12.0
+          SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+        run: |
+          mkdir "$RUNNER_TEMP/lint" && cd "$RUNNER_TEMP/lint"
+          curl -fsSL --retry 3 -o actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT/actionlint_${ACTIONLINT}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o shellcheck.tar.gz "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK/shellcheck-v$SHELLCHECK.linux.x86_64.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" actionlint.tar.gz "$SHELLCHECK_SHA256" shellcheck.tar.gz | sha256sum -c
+          tar -xzf actionlint.tar.gz actionlint
+          tar -xzf shellcheck.tar.gz --strip-components=1
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Check the workflows, the scripts and the version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          actionlint
+          shellcheck -x Scripts/*.sh
+          Scripts/check-version.sh "$TAG"
+  code:
+    name: C code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CC: clang
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the C code
+        run: Scripts/test.sh
+      - name: Get clang-format, clang-tidy and Doxygen
+        env:
+          CLANG_FORMAT: 23.1.8
+          CLANG_FORMAT_SHA256: c19d177badee30701cdfc7d943102a806bf8455bd5061efda2082f68752ef843
+          CLANG_TIDY: 23.1.8
+          CLANG_TIDY_SHA256: d16f6fce21253a8794c0a4b9ac60eb79b60ede5c4386d5b5f853c9fb2ebab61f
+          DOXYGEN: 1.18.0
+          DOXYGEN_SHA256: 14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
+        run: |
+          mkdir "$RUNNER_TEMP/kit" && cd "$RUNNER_TEMP/kit"
+          printf '%s==%s --hash=sha256:%s\n' clang-format "$CLANG_FORMAT" "$CLANG_FORMAT_SHA256" clang-tidy "$CLANG_TIDY" "$CLANG_TIDY_SHA256" > requirements.txt
+          python3 -m venv tools
+          tools/bin/pip install --quiet --only-binary :all: --require-hashes --requirement requirements.txt
+          curl -fsSL --retry 3 -o doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN//./_}/doxygen-$DOXYGEN.linux.bin.tar.gz"
+          printf '%s  %s\n' "$DOXYGEN_SHA256" doxygen.tar.gz | sha256sum -c
+          tar -xzf doxygen.tar.gz -C tools --strip-components=1 "doxygen-$DOXYGEN/bin/doxygen"
+          echo "$PWD/tools/bin" >> "$GITHUB_PATH"
+      - name: Check its layout, its descriptions and what clang-tidy finds
+        run: Scripts/check.sh
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Emscripten
+        env:
+          # The build of Emscripten 7.0.5
+          RELEASE: 0c579737e35d4ae5609d3984dbda51ac113f7dff
+          RELEASE_SHA256: 7f9040402eddaa48a673ba1d4268a83b3271222fe6534d7d579f8607e715ebd0
+        run: |
+          mkdir "$RUNNER_TEMP/emscripten" && cd "$RUNNER_TEMP/emscripten"
+          curl -fsSL --retry 3 -o emscripten.tar.xz "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/$RELEASE/wasm-binaries.tar.xz"
+          printf '%s  %s\n' "$RELEASE_SHA256" emscripten.tar.xz | sha256sum -c
+          tar -xJf emscripten.tar.xz --strip-components=1 install/bin install/lib install/emscripten
+          printf "LLVM_ROOT = '%s/bin'\nBINARYEN_ROOT = '%s'\nNODE_JS = '%s'\n" "$PWD" "$PWD" "$(command -v node)" > config
+          echo "EM_CONFIG=$PWD/config" >> "$GITHUB_ENV"
+          echo "$PWD/emscripten" >> "$GITHUB_PATH"
+      - name: Build the kit
+        run: |
+          Scripts/build-web.sh
+          # The values a page shares with the C code are committed, and nobody edits them by hand.
+          git diff --exit-code -- Web/Kit Resources/Badges
+      - name: Compare its pixels with the recorded ones
+        run: node --test Web/Tests/*.test.js

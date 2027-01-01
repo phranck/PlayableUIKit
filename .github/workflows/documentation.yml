@@ -1,0 +1,58 @@
+name: Documentation
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.private == false && github.ref_type == 'tag' && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Match the release to the kit
+        run: Scripts/check-version.sh "$GITHUB_REF_NAME"
+      - uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Doxygen
+        working-directory: ${{ runner.temp }}
+        env:
+          SHA256: 14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
+        run: |
+          curl -fsSL -o doxygen.tar.gz https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
+          printf '%s  %s\n' "$SHA256" doxygen.tar.gz | sha256sum -c
+          tar -xzf doxygen.tar.gz --strip-components=1 doxygen-1.18.0/bin/doxygen
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Generate the release reference
+        run: Scripts/build-documentation.sh Pages/doc
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: Pages/doc
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

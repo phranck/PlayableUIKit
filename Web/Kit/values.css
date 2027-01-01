@@ -1,0 +1,6 @@
+/* Values of PlayableUIKit. Scripts/build-web.sh writes this file from the headers of the kit. */
+@font-face { font-family: "Book Buttons"; src: url("../fonts/figtree.ttf"); }
+:root {
+  --book-hover: 1.028; --book-hover-time: 160ms; --book-fade: 14px;
+  --book-button-height: 38px; --book-button-text: 13px;
+}
