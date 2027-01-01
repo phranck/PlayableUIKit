@@ -1,0 +1,6 @@
+# Documentation of PlayableUIKit for hosts: only the headers they include. A name of the kit in there that is not public is an
+# error as well, because it would have no description here.
+@INCLUDE               = Documentation/Doxyfile
+PROJECT_BRIEF          = "What an app, a web page or a device calls"
+INPUT                  = Sources/UIBase/include Sources/UIBooks/include Sources/UITitles/include Sources/UIDisplays/include Sources/UIControls/include Sources/UICompounds/include
+EXTRACT_STATIC         = NO

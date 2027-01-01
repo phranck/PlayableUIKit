@@ -1,0 +1,331 @@
+afacad-heavy.ttf
+Copyright 2023 The Afacad Project Authors (https://github.com/Dicotype/Afacad)
+
+alegreya-small.ttf
+Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+
+anek-wide.ttf
+Copyright 2021 The Anek Project Authors (https://github.com/EkType/Anek)
+
+anybody-narrow.ttf, anybody.ttf
+Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
+
+archivo-black.ttf
+Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+
+archivo-narrow.ttf
+Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)
+
+archivo-wide.ttf
+Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+
+arimo.ttf
+Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
+
+asap-bold.ttf, asap-narrow.ttf
+Copyright 2018 The Asap Project Authors (https://github.com/Omnibus-Type/Asap)
+
+atkinson.ttf
+Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+
+bangers.ttf
+Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+
+barlow-black.ttf, barlow-bold.ttf, barlow-half.ttf, barlow-medium.ttf, barlow-wide.ttf
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+baskervville.ttf
+Copyright 2018 The Baskervville Project Authors (https://github.com/anrt-type/ANRT-Baskervville)
+
+battambang.ttf
+Copyright 2019 The Battambang Khmer Project Authors (https://github.com/danhhong/Battambang)
+
+bebas.ttf
+Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+
+bitter.ttf
+Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+
+bold-script.ttf
+Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+
+brush-script.ttf
+Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),Copyright (c) 2011, Igino Marini. (www.ikern.com|mail@iginomarini.com),with Reserved Font Name Kaushan Script.
+
+cabin-narrow.ttf, cabin.ttf
+Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin)
+
+cal.ttf
+Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/sans)
+
+carattere.ttf
+Copyright 2020 The Carattere Project Authors (https://github.com/googlefonts/carattere)
+
+caveat.ttf
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+
+chiron.ttf
+Copyright 2025 The Chiron Hei HK Project Authors (https://github.com/chiron-fonts/chiron-hei-hk)
+
+chunky.ttf
+Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com), with Reserved Font Name "Titan One"
+
+clean-sans.ttf
+Copyright 2011 The Maven Pro Project Authors (http://www.vissol.co.uk/mavenpro/), with Reserved Font Name "Maven Pro".
+
+comic.ttf
+Copyright 2013 The Comic Relief Project Authors (https://github.com/loudifier/Comic-Relief)
+
+courier-prime.ttf
+Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
+
+crimson.ttf
+Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson)
+
+exo-italic.ttf
+Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
+
+fat-slab.ttf
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+
+figtree.ttf, initial-sans.ttf, text.ttf
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+
+finlandica.ttf
+Copyright 2015 The Finlandica Project Authors (https://github.com/HelsinkiTypeStudio/Finlandica)
+
+fjalla.ttf
+Copyright 2012 The Fjalla Project Authors (https://github.com/SorkinType/FjallaOne)
+
+fredoka.ttf
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+
+garamond.ttf
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+
+gelasio.ttf
+Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)
+
+georama-narrow.ttf
+Copyright 2020 The Georama Project Authors (http://github.com/productiontype/georama)
+
+golos.ttf
+Copyright 2019 The Golos Text Project Authors (https://github.com/googlefonts/golos-text)
+
+google-narrow.ttf
+Copyright 2015 Google LLC. All Rights Reserved.
+
+gothic-slanted.ttf
+Copyright © 2025 The Science Gothic Project Authors (https://github.com/googlefonts/science-gothic/blob/main/AUTHORS.txt)
+
+great-vibes.ttf
+Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+
+grotesk-italic.ttf, grotesk-narrow.ttf
+Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
+
+han.ttf, hangul.ttf
+(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+hanuman.ttf
+Copyright 2019 The Hanuman Project Authors (https://github.com/danhhong/Hanuman)
+
+heavy-round.ttf
+Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont)
+
+humanist-heavy.ttf, humanist.ttf
+Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL). 
+
+inconsolata.ttf
+Copyright 2006 The Inconsolata Project Authors (https://github.com/cyrealtype/Inconsolata)
+
+initial-serif.ttf, italic.ttf, source-serif.ttf
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+
+inria.ttf
+Copyright 2017 The Inria Sans Project Authors (https://github.com/BlackFoundryCom/InriaFonts)
+
+inter.ttf, text-more.ttf
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+jetbrains-mono.ttf
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+jost.ttf
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+
+lively-script.ttf
+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name "Dancing Script".
+
+lora.ttf
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+
+machine-mono.ttf
+Copyright 2017 IBM Corp. All rights reserved.
+
+montserrat.ttf
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+
+mulish.ttf
+Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish)
+
+narrow.ttf
+Copyright 2013 The Pathway Gothic Project Authors (https://github.com/etunni/pathway-gothic), with Reserved Font Name 'Pathway'
+
+nunito.ttf
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+office-sans.ttf
+Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito)
+
+old-serif.ttf
+Copyright (c) 1995-2017, SIL International (www.sil.org)
+
+pacifico.ttf
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+
+pixel.ttf
+Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"
+
+playfair.ttf
+Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+
+poppins.ttf
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+
+rasa.ttf
+Copyright 2015 The Yrsa-Rasa Project Authors (https://github.com/rosettatype/yrsa-rasa/)
+
+red-hat.ttf
+Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+
+retro-script.ttf
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with ReservedFont Name "Grand Hotel"
+
+ribbon-script.ttf
+Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Name Niconne.
+
+roboto-display.ttf
+Copyright 2017 The Roboto Flex Project Authors (https://github.com/TypeNetwork/Roboto-Flex)
+
+rounded.ttf
+Copyright 2016 The Rounded M+ Project Authors.
+
+rubik-one.ttf
+Copyright (c) 2013, 2014, Hubert and Fischer, Philipp Hubert (philipp@hubertfischer.com), Sebastian Fischer (sebastian@hubertfischer.com)
+
+soft-round.ttf
+Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.
+
+square-narrow.ttf
+Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+
+style-script.ttf
+Copyright 2013 The Style Script Project Authors (https://github.com/googlefonts/style-script)
+
+texturina-italic.ttf
+Copyright 2020 The Texturina Project Authors (https://github.com/Omnibus-Type/Texturina)
+
+titillium.ttf
+Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved.
+
+vollkorn.ttf
+Copyright 2018 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)
+
+ysabeau.ttf
+Copyright 2023 The Ysabeau Project Authors (https://github.com/CatharsisFonts/Ysabeau)
+
+zilla.ttf
+Copyright 2017, The Mozilla Foundation
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

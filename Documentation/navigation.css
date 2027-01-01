@@ -1,0 +1,117 @@
+.public-header__inner {
+  padding-block: 0;
+  min-height: var(--pw-topnav-height);
+}
+
+.public-header__brand {
+  gap: .6rem;
+  color: var(--pw-text);
+  font-size: clamp(1.25rem, 3.4vw, 2.1rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.public-header__brand:hover { text-decoration: none; }
+.public-header__brand::after {
+  content: attr(aria-label);
+  transform: translateY(.052em);
+  background: linear-gradient(90deg, var(--pw-text) 81%, var(--pw-accent) 81%);
+  background-clip: text;
+  color: transparent;
+}
+
+.public-header__brand-logo {
+  height: 3.75rem;
+  filter: drop-shadow(0 2px 2px rgb(12 18 22 / 35%));
+}
+
+/* The header already shows the name. Keep the page heading for screen readers. */
+.pw-intro__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pw-intro__lead { margin-top: 0; }
+
+@media (max-width: 38rem) {
+  .public-header__inner { gap: .25rem; padding-inline: .5rem; }
+  .public-header__brand { gap: .3rem; font-size: clamp(1rem, 5vw, 1.5rem); }
+  .public-header__brand-logo { height: 3rem; }
+  .public-header__desktop { gap: 0; }
+  .public-header__desktop .public-navigation__link { padding: 0; justify-content: center; }
+  .public-header__desktop button.public-navigation__link { width: 44px; }
+  .public-header__desktop button :is(.public-navigation__label, .keycap) { display: none; }
+  .public-header__desktop a.public-navigation__link { font-size: .9rem; }
+}
+
+@media (max-width: 22rem) {
+  .public-header__brand-logo { height: 2.5rem; }
+  .public-header__brand { font-size: .9rem; }
+  .public-header__desktop a.public-navigation__link { font-size: .8125rem; }
+}
+
+@media (forced-colors: active) {
+  .public-header__brand::after { color: LinkText; }
+}
+
+/* Keep the active link legible against a dark surface. */
+[data-theme="dark"] .api-reference-nav [data-pw-nav-item][aria-current="true"] {
+  background: var(--pw-background);
+}
+
+.pw-chapter__icon,
+.pw-endpoint__section-icon,
+.api-content__chapter-toggle,
+.public-header .public-navigation__item-icon {
+  --pw-accent: var(--pw-text);
+  color: var(--pw-text-muted);
+}
+
+.pw-fields__type {
+  --pw-accent: #bb1c16;
+}
+
+[data-theme="dark"] .pw-fields__type {
+  --pw-accent: #ff2a23;
+}
+
+.pw-chapter a[href] {
+  color: var(--pw-link);
+}
+
+.pw-chapter .pw-markdown a[href] {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.pw-markdown pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: var(--pw-radius);
+  background: var(--pw-background);
+}
+
+.pw-markdown pre code {
+  background: transparent;
+  padding: 0;
+  white-space: pre;
+  font-family: var(--pw-font-mono);
+}
+
+.pw-chapter a[href]:hover {
+  color: var(--pw-text);
+  text-decoration: underline;
+}
+
+/* Keep the reference controls, headings and inline code at their original sizes. */
+.pw-chapter .pw-markdown :is(p, li) {
+  font-size: calc(var(--pw-text-body) + .125rem);
+}
+
+.pw-chapter .pw-markdown :is(p, li) code {
+  font-size: calc(var(--pw-text-body) * .9);
+}

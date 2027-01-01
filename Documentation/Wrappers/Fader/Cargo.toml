@@ -1,0 +1,9 @@
+[package]
+name = "fader-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "fader-example"
+path = "main.rs"

@@ -1,0 +1,219 @@
+/* The page around the examples, in the design of the overview of all mockups. What is inside of a stage comes from the kit, so nothing here says how a component looks. */
+@font-face {
+  font-family: 'Inter Tight';
+  src: url(../../Fonts/Captions/InterTight-Medium.ttf);
+  font-weight: 100 900;
+}
+
+/* Measures, and what is the same on every metal. */
+:root {
+  --font: 'Inter Tight', system-ui, sans-serif;
+  --page-width: 1352px;
+  --page-edge: 24px;
+  /* What stands across the whole window begins and ends where the content does. */
+  --edge: max(var(--page-edge), calc((100% - var(--page-width)) / 2 + var(--page-edge)));
+  --corner: 12px;
+  --card-edge: 16px;
+  --card-least: 160px;
+  --stage-corner: 6px;
+
+  --nav-height: 44px;
+  --nav-gap: 24px;
+  --nav-ground: #14171ac7;
+  --nav-ink: #ffffffb3;
+  --nav-ink-strong: #fff;
+  --nav-line: #ffffff1f;
+  --nav-mark: #86f562;
+  --glass: blur(20px) saturate(1.5);
+  --menu-ground: #1a1d20f2;
+  --menu-width: 360px;
+
+  /* The navigation covers the top of the window. */
+  scroll-padding-top: var(--nav-height);
+  scroll-behavior: smooth;
+}
+
+/* The three levels of the metal, with the light that falls on it from above. `page.js` adds the grain, which the kit paints. */
+[data-metal=light] {
+  --metal-flat: #7c7c7c;
+  --ink: #e9ebec;
+  --ink-soft: #dfe1e2;
+  --line-light: #ffffff40;
+  --tile: linear-gradient(#858585, #7a7a7a);
+  --tile-light: #ffffff5c;
+  --rim: #00000052;
+}
+
+[data-metal=medium] {
+  --metal-flat: #5d5d5d;
+  --ink: #e2e4e5;
+  --ink-soft: #d5d7d8;
+  --line-light: #ffffff2e;
+  --tile: linear-gradient(#656565, #5b5b5b);
+  --tile-light: #ffffff42;
+  --rim: #00000061;
+}
+
+[data-metal=dark] {
+  --metal-flat: #3e3e3e;
+  --ink: #c8cacc;
+  --ink-soft: #b6b8ba;
+  --line-light: #ffffff1f;
+  --tile: linear-gradient(#464646, #3c3c3c);
+  --tile-light: #ffffff2e;
+  --rim: #00000070;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--grain, none) 0 0 / var(--grain-size, auto) var(--metal-flat);
+  font: 500 15px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p, figure { margin: 0; }
+h1, h2 { font-weight: 500; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02em; }
+h2 { font-size: 28px; line-height: 32px; letter-spacing: -.01em; }
+
+/* The focus of the keyboard: an edge in the color of the print and a soft red light around it. */
+:is(:focus-visible, label:has(:focus-visible)) {
+  outline: none;
+  border-radius: var(--stage-corner);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px #e5191766;
+}
+
+/* The navigation is a plain one of a website, dark frosted glass over the page. */
+.shell {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  color: var(--nav-ink);
+  background: var(--nav-ground);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+  box-shadow: 0 1px 0 #0006;
+}
+.shell, .menu { font: 500 14px/20px var(--font); }
+.shell nav { display: flex; gap: var(--nav-gap); padding: 0 var(--edge); }
+.groups, .choices { display: flex; align-items: center; }
+.groups { gap: var(--nav-gap); }
+.choices { gap: 16px; margin-left: auto; }
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--nav-height);
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav-item:is(:hover, [aria-current], .now, :has(:checked)) { color: var(--nav-ink-strong); }
+.nav-item[aria-current] { box-shadow: inset 0 -2px 0 var(--nav-mark); }
+.nav-item:has(:checked) span { text-decoration: underline 1.5px var(--nav-mark); text-underline-offset: 6px; }
+/* The browser and its keys choose the metal, and the sign and the word show it. */
+.nav-item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.icon { display: block; width: 18px; height: 18px; fill: currentColor; }
+.now .icon { width: 11px; height: 11px; translate: 0 1px; }
+
+/* The menu of all components is no group, so a line parts it from these. */
+.groups + .now { margin-left: var(--nav-gap); }
+.groups + .now::before { position: absolute; left: calc(-1 * var(--nav-gap)); width: 1px; height: 18px; background: var(--nav-line); content: ''; }
+
+/* A menu is of the same glass as the navigation, only denser, because words lie behind it. `page.js` tells where its key begins. */
+.menu {
+  inset: var(--nav-height) auto auto min(var(--menu-left, 0px), 100vw - var(--menu-width) - 12px);
+  width: var(--menu-width);
+  max-height: calc(100dvh - 110px);
+  margin: 4px 0 0 -12px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--nav-line);
+  border-radius: 10px;
+  color: var(--nav-ink);
+  background: var(--menu-ground);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+  box-shadow: 0 12px 32px #0009;
+}
+.menu b { display: block; padding: 10px 10px 4px; font-size: 12px; font-weight: 500; line-height: 16px; }
+.menu a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--nav-ink-strong); text-decoration: none; }
+.menu a:hover { background: #ffffff1a; }
+.menu a[aria-current] { background: color-mix(in srgb, var(--nav-mark) 14%, transparent); }
+
+main { max-width: var(--page-width); margin: 0 auto; padding: 40px var(--page-edge) 96px; }
+.family p { padding-top: 8px; color: var(--ink-soft); font-size: 17px; }
+section { padding-top: 40px; }
+
+/* The columns are as wide as the widest example of the component needs, which `page.js` tells, and fill the page together. */
+.cards {
+  --card-width: calc(var(--widest) + 2 * var(--card-edge));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--card-least), var(--card-width))), 1fr));
+  gap: 20px;
+  padding-top: 14px;
+}
+
+/* An example lies on a plate. */
+figure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px var(--card-edge) var(--card-edge);
+  border-radius: var(--corner);
+  background: var(--tile);
+  box-shadow: 0 1px 0 var(--tile-light) inset, 0 0 0 1px var(--rim), 0 2px 3px #0004;
+}
+figcaption { font-size: 17px; line-height: 24px; }
+
+/* What is wider than a phone moves sideways inside of its plate. The room at the lower edge is for the light there. */
+.scroller { margin-top: auto; padding-bottom: 1px; overflow-x: auto; }
+
+/* The metal of an example lies in a recess of its plate: dark at the upper edge, and the lower one catches the light. The kit's pictures cover the stage, so the shade lies in front of them. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--stage-corner);
+  box-shadow: 0 1px 0 var(--line-light);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage::after { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2px 4px #0006; pointer-events: none; content: ''; }
+/* A finger operates what can be operated. Everywhere else it scrolls the page. */
+.stage:has(.aids:not([inert]) > :is([role=button], [role=switch], [role=slider], [role=radio], [role=textbox], [role=link], [role=group]):not([aria-disabled=true])) { touch-action: none; }
+.shade { position: absolute; inset: 0; background: #000; }
+
+/* Pointers go to the stage, which asks the kit what lies below them. */
+.aids { position: absolute; pointer-events: none; }
+.aids > * { position: absolute; }
+.aids > :focus { outline: none; }
+
+/* The groups do not fit beside the menu here, which leads to all of them. */
+@media (max-width: 1080px) {
+  .groups { display: none; }
+  .groups + .now { margin-left: 0; }
+  .groups + .now::before { content: none; }
+}
+
+@media (max-width: 480px) {
+  /* Two small examples fit beside each other. */
+  .cards { gap: 12px; }
+  /* The signs alone tell the metals apart. The words stay for whoever hears the page. */
+  .choices span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+  .choices .nav-item { box-shadow: none; }
+  .choices .nav-item:has(:checked) { box-shadow: inset 0 -2px 0 var(--nav-mark); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+}
