@@ -9,6 +9,7 @@
 #include <books/book.h>
 #include <displays/glass.h>
 #include <displays/levels.h>
+#include <displays/matrix.h>
 #include <kit/number.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -98,6 +99,8 @@ static void write_js(void) {
     write_number("DOT_PITCH", (double)DISPLAY_DOT_PITCH, "Points from one dot of a display to the next.");
     write_number("DISPLAY_PAD", (double)DISPLAY_PAD, "Points of glass between the edge of a display and its first dot.");
     write_number("DISPLAY_CORNER", (double)DISPLAY_CORNER, "Radius of the corners of a display in points.");
+    write_number("MATRIX_SIDE", DISPLAY_MATRIX_SIDE, "Pixels along each side of a color matrix.");
+    write_number("PICTURE_LONGEST", UI_PICTURE_LONGEST, "Longest side of a source picture in pixels.");
     write_number("MOST_BANDS", DISPLAY_MOST_BANDS, "The most bands of an analyzer.");
 }
 
