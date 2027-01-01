@@ -1,8 +1,8 @@
 /**
  * @file examples.h
- * @brief Every component of the kit in every state, for trying out and for the reference pictures.
+ * @brief Every component of the kit in every state, for trying out and for the tests.
  *
- * The tests of the kit and the page `Web/Examples` show the same examples. An example consists of views that lie in front of each
+ * The tests of the kit and the page `Web/Examples` use the same examples. An example consists of views that lie in front of each
  * other on one surface, the first one at the back. A host draws nothing itself. It shows the parts of the views at the places
  * named here.
  *

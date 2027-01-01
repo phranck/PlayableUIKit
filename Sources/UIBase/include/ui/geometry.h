@@ -18,6 +18,12 @@
 /** @brief Bytes of a pixel in every picture: blue, green, red and opacity. */
 #define UI_PIXEL_BYTES 4U
 
+/** @brief A place in points. */
+typedef struct {
+    float x; /**< @brief Distance from the left edge of the surface. Any finite number, 0 by default. */
+    float y; /**< @brief Distance from the upper edge of the surface. Any finite number, 0 by default. */
+} ui_point;
+
 /** @brief A rectangle in points. */
 typedef struct {
     float x; /**< @brief Distance of the left edge from the left edge of the surface. Any finite number, 0 by default. */

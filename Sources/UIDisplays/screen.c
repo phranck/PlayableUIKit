@@ -2,6 +2,7 @@
  * @file screen.c
  * @brief A screen: it keeps a picture of each text, puts them together, and moves the ones that run.
  */
+#include "analyzer.h"
 #include "panes.h"
 #include "surface.h"
 #include <displays/screen.h>
@@ -10,7 +11,9 @@
 #include <string.h>
 
 /** @brief The most parts of a screen. */
-#define MOST_PARTS (DISPLAY_SCREEN_TEXT - 1 + DISPLAY_SCREEN_TEXTS)
+#define MOST_PARTS DISPLAY_SCREEN_ANALYZER_LATTICE
+
+_Static_assert(DISPLAY_DOT_PITCH *UI_COARSEST <= 1.0F, "A picture may have as few pixels as a display has dots");
 
 /** @brief A text as a screen keeps it. */
 typedef struct {
@@ -28,8 +31,10 @@ typedef struct {
 /** @brief What a screen remembers. */
 typedef struct {
     display_pane_memory pane;              /**< @brief The glass, with the dots of everything that rests. */
-    display *whole;                        /**< @brief The same dots with the texts that run, or NULL before the first state. */
+    display *whole;                        /**< @brief The same dots with the texts that run. NULL when none runs. */
+    int composed;                          /**< @brief Texts in the last composition, or -1 if they cannot be reused. */
     kept_text texts[DISPLAY_SCREEN_TEXTS]; /**< @brief The texts. */
+    display_analyzer_memory analyzer;      /**< @brief The bars of a sound. */
 } remembered;
 
 /**
@@ -65,6 +70,9 @@ static bool fits(const void *given) {
     const display_screen *const state = given;
     const bool listed = state->count == 0 || (state->count > 0 && state->texts != NULL);
     if (!display_pane_fits(&state->pane) || !listed || state->count > DISPLAY_SCREEN_TEXTS) {
+        return false;
+    }
+    if (state->analyzer != NULL && !display_analyzer_fits(state->analyzer, &state->pane)) {
         return false;
     }
     for (int index = 0; index < state->count; index++) {
@@ -247,17 +255,35 @@ static bool find_seen(kept_text *kept, int columns, int rows) {
 }
 
 /**
- * @brief Puts everything together that rests, and then everything else.
+ * @brief Restores the stationary dots and puts all running texts over them.
+ * @param screen the composed screen with room for its running texts
+ * @param count texts in the new state
+ */
+static void run_texts(const remembered *screen, int count) {
+    const display *const base = screen->pane.drawn;
+    display *const whole = screen->whole;
+    memcpy(whole->dots, base->dots, (size_t)base->columns * (size_t)base->rows * sizeof *base->dots);
+    for (int index = 0; index < count; index++) {
+        const kept_text *const kept = &screen->texts[index];
+        if (kept->run.steps > 0) {
+            show(whole, kept);
+        }
+    }
+}
+
+/**
+ * @brief Puts the stationary dots together and reserves the picture for any running texts.
  * @param screen the screen, whose texts are up to date
  * @param state  its state
+ * @param moving true if a text runs and needs a picture over the stationary dots
  * @return false when memory runs out. The dots then stay as they were
  */
-static bool compose(remembered *screen, const display_screen *state) {
+static bool compose(remembered *screen, const display_screen *state, bool moving) {
     const int columns = display_pane_columns(&state->pane);
     const int rows = display_pane_rows(&state->pane);
     display *const base = display_open(columns, rows, state->pane.phosphor);
-    display *const whole = display_open(columns, rows, state->pane.phosphor);
-    if (base == NULL || whole == NULL) {
+    display *const whole = moving ? display_open(columns, rows, state->pane.phosphor) : NULL;
+    if (base == NULL || (moving && whole == NULL)) {
         display_close(base);
         display_close(whole);
         return false;
@@ -271,13 +297,11 @@ static bool compose(remembered *screen, const display_screen *state) {
             show(base, &screen->texts[index]);
         }
     }
-    display_show(whole, all, base, 0, 0);
     const bool changed = display_pane_take(&screen->pane, &state->pane, base);
     for (int index = 0; index < state->count; index++) {
         kept_text *const kept = &screen->texts[index];
         const bool moved = find_seen(kept, columns, rows);
         if (kept->run.steps > 0) {
-            show(whole, kept);
             kept->number = ui_picture_number(kept->number, changed || moved);
         }
     }
@@ -298,15 +322,40 @@ static bool compose(remembered *screen, const display_screen *state) {
 static ui_arranged arrange(void *memory, const void *given, double time, const ui_letters *letters, ui_part *parts) {
     remembered *const screen = memory;
     const display_screen *const state = given;
+    // The host can change a drawing in place. Only screens made entirely of our own pictures can reuse their dots.
+    bool same = state->drawing == NULL && screen->composed == state->count &&
+                !display_pane_resized(&screen->pane.shown, &state->pane) && screen->pane.shown.phosphor == state->pane.phosphor;
+    bool moving = false;
+    bool advanced = false;
+    // A failed update can leave some texts renewed while the pictures still show the last successful composition.
+    screen->composed = -1;
     for (int index = 0; index < state->count; index++) {
-        if (!renew(&screen->texts[index], &state->texts[index], state->pane.phosphor, letters, time)) {
+        kept_text *const kept = &screen->texts[index];
+        const display_text *const text = &state->texts[index];
+        const uint32_t previous = kept->number;
+        same = same && kept->shown.column == text->column && kept->shown.row == text->row;
+        if (!renew(kept, text, state->pane.phosphor, letters, time)) {
             return (ui_arranged){UI_ARRANGED_NOT, INFINITY};
         }
-        move(&screen->texts[index], time);
+        same = same && previous == kept->number;
+        const int before = kept->place;
+        move(kept, time);
+        advanced = advanced || before != kept->place;
+        moving = moving || kept->run.steps > 0;
     }
-    if (!compose(screen, state)) {
+    display *const light =
+        state->analyzer != NULL ? display_analyzer_next(&screen->analyzer, state->analyzer, state->pane.phosphor) : NULL;
+    if ((light == NULL && state->analyzer != NULL) || (!same && !compose(screen, state, moving))) {
+        display_close(light);
         return (ui_arranged){UI_ARRANGED_NOT, INFINITY};
     }
+    if (moving && (!same || advanced)) {
+        run_texts(screen, state->count);
+    }
+    if (state->drawing == NULL) {
+        screen->composed = state->count;
+    }
+    display_analyzer_take(&screen->analyzer, state->analyzer, light, time);
     ui_part *next = parts;
     *next = display_pane_part(&screen->pane, DISPLAY_PANE_FRAME);
     next->aid.role = state->spoken ? UI_AID_TEXT : UI_AID_NONE;
@@ -323,6 +372,7 @@ static ui_arranged arrange(void *memory, const void *given, double time, const u
                             .place = display_pane_place(&screen->pane.shown, kept->seen)};
         soonest = fmin(soonest, kept->begin + display_run_next(kept->run, time - kept->begin));
     }
+    next += display_analyzer_parts(&screen->analyzer, &screen->pane.shown, next);
     *next++ = display_pane_part(&screen->pane, DISPLAY_PANE_SHADE);
     return (ui_arranged){(int)(next - parts), soonest};
 }
@@ -339,6 +389,10 @@ static void paint(const void *memory, const ui_part *part, ui_target *target) {
         display_pane_paint(&screen->pane, part, target);
         return;
     }
+    if (part->name >= DISPLAY_SCREEN_ANALYZER_FIELD) {
+        display_analyzer_paint(&screen->analyzer, part, target);
+        return;
+    }
     display_pane_draw_dots(target, screen->whole, screen->texts[part->name - DISPLAY_SCREEN_TEXT].seen);
 }
 
@@ -352,12 +406,107 @@ static void close(void *memory) {
         free(screen->texts[index].text);
         display_close(screen->texts[index].picture);
     }
+    display_close(screen->analyzer.light);
+    display_close(screen->analyzer.spare);
     display_close(screen->whole);
     display_close(screen->pane.drawn);
 }
 
+/**
+ * @brief The field and bars use one pixel per dot. The lattice above them uses the scale of the screen.
+ * @param memory the screen
+ * @param name a part of the screen
+ * @return pixels per point for the two pictures while the analyzer is present, otherwise zero
+ */
+static float density(const void *memory, uint32_t name) {
+    const remembered *const screen = memory;
+    const bool dots = name == DISPLAY_SCREEN_ANALYZER_FIELD || name == DISPLAY_SCREEN_ANALYZER_BARS;
+    return dots && screen->analyzer.light != NULL ? 1.0F / DISPLAY_DOT_PITCH : 0.0F;
+}
+
 const ui_kind *display_screen_kind(void) {
-    static const ui_kind kind = {
-        .memory = sizeof(remembered), .most_parts = MOST_PARTS, .fits = fits, .arrange = arrange, .paint = paint, .close = close};
+    static const ui_kind kind = {.memory = sizeof(remembered),
+                                 .most_parts = MOST_PARTS,
+                                 .fits = fits,
+                                 .arrange = arrange,
+                                 .paint = paint,
+                                 .close = close,
+                                 .density = density};
+    return &kind;
+}
+
+/** @brief A screen on a grid remembers the glass separately because its size can change without moving any dot. */
+typedef struct {
+    remembered screen;  /**< @brief First so the ordinary screen paints and releases it. */
+    display_pane glass; /**< @brief The actual glass, zero before the first state. */
+    uint32_t frame;     /**< @brief Picture number of its frame and shade. */
+} grid_memory;
+
+/**
+ * @brief Gives a screen just enough room for the requested grid. The frame and shade get their actual size afterwards.
+ * @param grid the screen on its grid
+ * @return the screen by value with the same borrowed texts and drawings
+ */
+static display_screen screen_for_grid(const display_screen_grid *grid) {
+    display_screen screen = grid->screen;
+    screen.pane.width = display_glass_length(grid->columns);
+    screen.pane.height = display_glass_length(grid->rows);
+    return screen;
+}
+
+/**
+ * @brief Whether the screen and its grid fit.
+ * @param given a ::display_screen_grid
+ * @return false when the screen refuses its state or the dots extend beyond the glass
+ */
+static bool grid_fits(const void *given) {
+    const display_screen_grid *const grid = given;
+    const display_pane glass = grid->screen.pane;
+    const display_screen screen = screen_for_grid(grid);
+    return display_pane_fits(&glass) && fits(&screen) && grid->left >= 0.0F && grid->top >= 0.0F &&
+           grid->left + display_field_length(grid->columns) <= glass.width &&
+           grid->top + display_field_length(grid->rows) <= glass.height;
+}
+
+/**
+ * @brief Moves the dots, running texts and analyzer as one and sizes the frame and shade to the glass.
+ * @param memory what the grid remembers
+ * @param given a ::display_screen_grid
+ * @param time now
+ * @param letters help of the host with letters
+ * @param parts receives the parts of the screen
+ * @return the parts and time of the next change, or #UI_ARRANGED_NOT when memory runs out
+ */
+static ui_arranged arrange_grid(void *memory, const void *given, double time, const ui_letters *letters, ui_part *parts) {
+    grid_memory *const kept = memory;
+    const display_screen_grid *const grid = given;
+    const display_screen screen = screen_for_grid(grid);
+    const ui_arranged result = arrange(&kept->screen, &screen, time, letters, parts);
+    if (result.count == UI_ARRANGED_NOT) {
+        return result;
+    }
+    const display_pane glass = grid->screen.pane;
+    kept->frame = ui_picture_number(kept->frame, display_pane_resized(&kept->glass, &glass));
+    kept->glass = glass;
+    for (int index = 0; index < result.count; index++) {
+        ui_part *const part = &parts[index];
+        if (part->name == DISPLAY_PANE_FRAME || part->name == DISPLAY_PANE_SHADE) {
+            part->place = (ui_rect){0.0F, 0.0F, glass.width, glass.height};
+            part->picture = kept->frame;
+        } else {
+            part->place = ui_rect_moved(part->place, grid->left - DISPLAY_PAD, grid->top - DISPLAY_PAD);
+        }
+    }
+    return result;
+}
+
+const ui_kind *display_screen_grid_kind(void) {
+    static const ui_kind kind = {.memory = sizeof(grid_memory),
+                                 .most_parts = MOST_PARTS,
+                                 .fits = grid_fits,
+                                 .arrange = arrange_grid,
+                                 .paint = paint,
+                                 .density = density,
+                                 .close = close};
     return &kind;
 }

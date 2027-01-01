@@ -1,7 +1,6 @@
 /**
  * @file sample.h
- * @brief The invented book all tests of the renderer paint, in C and in Objective-C. `Web/Tests/renderer.test.js` describes the
- * same.
+ * @brief The invented book the tests of the renderer paint, in C and in Objective-C.
  */
 #ifndef SAMPLE_H
 #define SAMPLE_H
@@ -11,7 +10,7 @@
 
 /** @brief Side of the squares in the cover, in pixels. */
 #define SAMPLE_SQUARE 20
-/** @brief Side of the cover of the recorded pictures, in pixels. */
+/** @brief Side of the usual cover, in pixels. */
 #define SAMPLE_COVER 300
 
 /**

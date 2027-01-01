@@ -2,6 +2,7 @@
  * @file levels.c
  * @brief How the bars of an analyzer rise and fall, and how they are drawn.
  */
+#include "surface.h"
 #include <displays/levels.h>
 #include <math.h>
 #include <string.h>
@@ -146,6 +147,11 @@ void display_draw_bars(display *shown, display_area area, const display_levels *
                           (double)MARK_STRENGTH);
         }
     }
+}
+
+int display_analyzer_columns(bool parted) {
+    const int bars = parted ? FREE_BARS + 2 : 1;
+    return bars * BAR_STEP - (BAR_STEP - BAR_COLUMNS);
 }
 
 void display_draw_analyzer(display *shown, int inset, const display_levels *levels, const display_levels channels[2],

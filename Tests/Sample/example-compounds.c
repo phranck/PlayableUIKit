@@ -3,6 +3,7 @@
  * @brief Examples of the finished components that consist of others, up to an alert.
  */
 #include "making.h"
+#include <compounds/cover.h>
 #include <compounds/module.h>
 #include <compounds/page-head.h>
 #include <compounds/way.h>
@@ -15,6 +16,10 @@ static const compound_raster RASTER = {.columns = COMPOUND_LEAST_COLUMNS, .unit 
 #define TILE_WIDTH 88.0F
 /** @brief Width of a flat key with a word. */
 #define WORD_KEY 130.0F
+/** @brief Side of a cover in points. */
+#define COVER_SIDE 110.0F
+/** @brief Radius of its corners. */
+#define COVER_CORNER 5.0F
 
 /** @brief A key and its name. */
 typedef struct {
@@ -29,6 +34,12 @@ typedef struct {
     const char *name;       /**< @brief Name of the example. */
     compound_module module; /**< @brief Its state without metal, width and font. */
 } named_module;
+
+/** @brief A cover and its name. */
+typedef struct {
+    const char *name;     /**< @brief Name of the example. */
+    compound_cover cover; /**< @brief Its state without metal and size. It has a picture when there is no initial. */
+} named_cover;
 
 /** @brief A way and its name. */
 typedef struct {
@@ -123,6 +134,14 @@ static const named_module MODULES[] = {
       .fader = {.level = 0.3F}}},
     {"More contrast", {.name = "Bad", .detail = "HomePod", .strong = true, .has_key = true, .lamp = DARK_LAMP}},
 };
+/** @brief The covers. */
+static const named_cover COVERS[] = {
+    {"Picture", {.pointed = false}},
+    {"Can grow", {.pointed = true}},
+    {"Can shrink", {.arrows = CONTROL_GLASS_SMALLER, .pointed = true}},
+    {"Initial", {.initial = "P"}},
+    {"Initial in amber", {.initial = "Ä", .phosphor = DISPLAY_AMBER}},
+};
 /** @brief The ways. */
 static const named_way WAYS[] = {
     {"Name and note", {.name = "Player", .note = "Light"}, false},
@@ -209,6 +228,22 @@ static void make_modules(examples *set) {
             example_alone(set, (example_title){"Module", MODULES[index].name}, compound_module_kind(), &module, sizeof module,
                           (example_size){COMPOUND_MODULE_WIDTH, COMPOUND_MODULE_HEIGHT, COMPOUND_MODULE_ROOM});
         example_let_answer(set, answer_module, kept);
+    }
+}
+
+/**
+ * @brief Covers with a picture and with an initial.
+ * @param set the examples
+ */
+static void make_covers(examples *set) {
+    for (int index = 0; index < UI_COUNT(COVERS); index++) {
+        compound_cover cover = COVERS[index].cover;
+        cover.metal = set->metal;
+        cover.picture = cover.initial == NULL ? set->icon : NULL;
+        cover.side = COVER_SIDE;
+        cover.corner = COVER_CORNER;
+        (void)example_alone(set, (example_title){"Cover", COVERS[index].name}, compound_cover_kind(), &cover, sizeof cover,
+                            (example_size){COVER_SIDE, COVER_SIDE, COMPOUND_COVER_ROOM});
     }
 }
 
@@ -316,4 +351,5 @@ void make_compounds(examples *set) {
     make_modules(set);
     make_page_parts(set);
     make_alerts(set);
+    make_covers(set);
 }

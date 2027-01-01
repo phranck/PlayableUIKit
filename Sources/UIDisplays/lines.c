@@ -3,10 +3,10 @@
  * @brief Draws the lines of a list.
  */
 #include "lines.h"
+#include "shortened.h"
 #include "surface.h"
 #include <kit/number.h>
 #include <math.h>
-#include <stdlib.h>
 
 /** @brief From one line to the next in dots, for a line of one text and for one of two. */
 enum { SINGLE_PITCH = 18, DOUBLE_PITCH = 22 };
@@ -39,6 +39,17 @@ typedef struct {
 } tones;
 
 int display_line_pitch(display_list_form form) { return form == DISPLAY_LIST_DOUBLE ? DOUBLE_PITCH : SINGLE_PITCH; }
+
+int display_chapter_steps(int columns) {
+    const int sides = 2 * (INSET - GROUND);
+    return columns > sides && columns <= DISPLAY_LONGEST ? (columns - sides) * DISPLAY_CHAPTER_QUARTERS : 0;
+}
+
+float display_line_share(int columns, float x) {
+    const float left = DISPLAY_PAD + DISPLAY_DOT_PITCH * (INSET - GROUND);
+    const int width = columns - 2 * (INSET - GROUND);
+    return ui_number_share((x - left) / (DISPLAY_DOT_PITCH * (float)width));
+}
 
 /**
  * @brief Width of a text that may be missing.
@@ -107,14 +118,7 @@ static bool write_cut(display *shown, const char *text, display_area place, disp
     if (text == NULL || place.columns < 1) {
         return true;
     }
-    const display_lettering lettering = {.tone = tone};
-    char *const cut = display_text_shortened(text, place.columns, lettering, letters);
-    if (cut == NULL) {
-        return false;
-    }
-    display_write(shown, cut, place.column, place.row, lettering, letters);
-    free(cut);
-    return true;
+    return display_write_shortened(shown, text, place, tone, false, letters);
 }
 
 /**
@@ -136,6 +140,27 @@ static int write_end(display *shown, const char *text, int right, int row, displ
 }
 
 /**
+ * @brief Lights the present chapter. Only the advancing column can have a strength between those of the two grounds.
+ * @param shown the dots
+ * @param row first row
+ * @param heard fraction of the chapter on a plain list, zero on a separate line
+ * @param quarters step of the advancing edge on a separate line, zero on a plain list
+ */
+static void chapter_ground(display *shown, int row, float heard, int quarters) {
+    const int columns = display_columns(shown) - 2 * (INSET - GROUND);
+    const int full = quarters > 0 ? quarters / DISPLAY_CHAPTER_QUARTERS : (int)lroundf(heard * (float)columns);
+    const int begun = quarters % DISPLAY_CHAPTER_QUARTERS;
+    light_ground(shown, row, SINGLE_PITCH - 1, columns, DISPLAY_DIM, GROUND_STRENGTH);
+    light_ground(shown, row, SINGLE_PITCH - 1, full, DISPLAY_DIM, HEARD_STRENGTH);
+    if (begun > 0) {
+        const int corner = full == 0 || full == columns - 1 ? 1 : 0;
+        const display_area edge = {INSET - GROUND + full, row + corner, 1, SINGLE_PITCH - 1 - 2 * corner};
+        const double strength = GROUND_STRENGTH + (HEARD_STRENGTH - GROUND_STRENGTH) * begun / DISPLAY_CHAPTER_QUARTERS;
+        display_light(shown, edge, DISPLAY_DIM, strength);
+    }
+}
+
+/**
  * @brief Draws a line with one text. Those before the present one are dim, and the present one is the brightest.
  * @param shown   the dots
  * @param list    the list
@@ -149,9 +174,7 @@ static bool draw_single(display *shown, const display_list *list, const line_loo
     display_tone tone = DISPLAY_BRIGHT;
     if (number == list->present) {
         tone = DISPLAY_PEAK;
-        const int columns = display_columns(shown) - 2 * (INSET - GROUND);
-        light_ground(shown, look->row, SINGLE_PITCH - 1, columns, DISPLAY_DIM, GROUND_STRENGTH);
-        light_ground(shown, look->row, SINGLE_PITCH - 1, (int)lroundf(list->heard * (float)columns), DISPLAY_DIM, HEARD_STRENGTH);
+        chapter_ground(shown, look->row, list->heard, look->quarters);
     } else if (number < list->present) {
         tone = list->strong ? DISPLAY_NORMAL : DISPLAY_DIM;
     }

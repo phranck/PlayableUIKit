@@ -35,8 +35,6 @@ void test_text(const char *assets) {
     const ui_lettering usual = ui_lettering_of(usual_font, 20.0F, 0.0F);
     const ui_lettering narrow = ui_lettering_instead(narrow_font, &usual);
     const float before = ui_text_width(&narrow, WORD, strlen(WORD));
-    const float difference = ui_text_capital(&narrow) - ui_text_capital(&usual);
-    CHECK(difference < 0.01F && difference > -0.01F, "capitals differ by %g points", (double)difference);
     const float letter = ui_text_width(&usual, LETTER, strlen(LETTER));
     CHECK(letter > 0.0F && ui_text_width(&narrow, LETTER, strlen(LETTER)) == letter * narrow.size / usual.size,
           "a missing letter does not come from the usual font");

@@ -251,6 +251,19 @@ bool ui_view_update(ui_view *view, const void *state, double time);
 const ui_part *ui_view_parts(const ui_view *view, int *count);
 
 /**
+ * @brief Whether a picture has a fixed density, such as one pixel for each dot of a display.
+ *
+ * A host may use this scale for ui_view_paint() and enlarge the picture to ui_part::place without smoothing. Ask again
+ * when ui_part::picture changes. The view and its parts remain with their owner and are left unchanged.
+ *
+ * @param view the view after ui_view_update(), or NULL
+ * @param name name of a part of that view
+ * @return pixels per point from #UI_COARSEST to #UI_FINEST, or zero to use the scale of the screen. Zero also for a
+ *         missing view, an absent part or a part without a picture
+ */
+float ui_view_density(const ui_view *view, uint32_t name);
+
+/**
  * @brief When a view changes without a new state, such as a clock at the next minute.
  * @param view the view, or NULL, which never changes
  * @return the time for the next ui_view_update(), or infinity when only a new state or a press changes it
@@ -261,7 +274,7 @@ double ui_view_next(const ui_view *view);
  * @brief Paints the picture of a part.
  * @param view   the view after ui_view_update()
  * @param name   name of the part
- * @param scale  pixels per point, #UI_COARSEST to #UI_FINEST
+ * @param scale  pixels per point, #UI_COARSEST to #UI_FINEST. See ui_view_density() for pictures with a fixed scale
  * @param pixels receives premultiplied BGRA without padding, #UI_PIXEL_BYTES per pixel and aligned to them. ui_pixels_of() tells
  *               how many pixels the width and the height of ui_part::place are
  * @return false when `view` or `pixels` is NULL, the view has no such part, the part has no picture, a size is out of range or

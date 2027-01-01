@@ -59,6 +59,13 @@ bool display_turn(display *shown);
 char *display_text_shortened(const char *text, int columns, display_lettering lettering, const ui_letters *letters);
 
 /**
+ * @brief The fewest columns display_draw_analyzer() needs without an inset.
+ * @param parted true when left and right stand side by side
+ * @return the columns, with at least one bar for each side
+ */
+int display_analyzer_columns(bool parted);
+
+/**
  * @brief When a picture that runs moves on.
  * @param run     how it moves
  * @param seconds the time since it began, at least 0

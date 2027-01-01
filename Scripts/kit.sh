@@ -14,18 +14,18 @@ kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC2034
 kit_assets="$kit/Sources/LWBooks/Assets"
 
-# Nothing is contracted, so every build computes the same values. The assertions of PlutoVG name their file, and what we
-# publish says nothing about the folders of the machine that built it.
+# No multiplication is contracted with an addition. The assertions of PlutoVG name their file, and what we publish says
+# nothing about the folders of the machine that built it.
 kit_common=(
     -std=c17 -ffp-contract=off "-ffile-prefix-map=$kit=PlayableUIKit" -DPLUTOVG_BUILD_STATIC -DPVG_FT_MINIMUM_POOL_SIZE=65536
     -I"$kit/Sources/UIBase/include" -I"$kit/Sources/UIBase/shared" -I"$kit/Sources/UIBooks/include"
     -I"$kit/Sources/UITitles/include" -I"$kit/Sources/UIDisplays/include" -I"$kit/Sources/UIControls/include"
-    -I"$kit/Sources/UICompounds/include"
+    -I"$kit/Sources/UICompounds/include" -I"$kit/Sources/UIAssemblies/include"
     -isystem "$kit/Sources/PlutoVG/include"
 )
 # Our modules in the kit.
 # shellcheck disable=SC2034
-kit_modules=(UIBase UIBooks UITitles UIDisplays UIControls UICompounds)
+kit_modules=(UIBase UIBooks UITitles UIDisplays UIControls UICompounds UIAssemblies)
 # The tests also reach the patterns of the letters, which no host sees.
 # shellcheck disable=SC2034
 kit_tested=(-I"$kit/Sources/UIDisplays")

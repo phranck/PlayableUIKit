@@ -4,21 +4,17 @@
  */
 #include "motion.h"
 
-/** @brief The two middle points of a curve, as `cubic-bezier()` of CSS takes them. */
-typedef struct {
-    float x1; /**< @brief Share of the time at the first one. */
-    float y1; /**< @brief Share of the way there. */
-    float x2; /**< @brief Share of the time at the second one. */
-    float y2; /**< @brief Share of the way there. */
-} curve;
-
 /** @brief The curve of each pace. */
-static const curve CURVES[] = {
+static const control_curve CURVES[] = {
     [CONTROL_PACE_EVEN] = {1.0F / 3.0F, 1.0F / 3.0F, 2.0F / 3.0F, 2.0F / 3.0F},
     [CONTROL_PACE_QUICK] = {0.3F, 0.7F, 0.4F, 1.0F},
     [CONTROL_PACE_SOFT] = {0.42F, 0.0F, 0.58F, 1.0F},
     [CONTROL_PACE_GLIDE] = {0.2F, 0.85F, 0.2F, 1.0F},
 };
+
+control_curve control_curve_for(control_pace pace) {
+    return CURVES[(unsigned)pace <= (unsigned)CONTROL_PACE_GLIDE ? pace : CONTROL_PACE_EVEN];
+}
 
 /**
  * @brief One coordinate of a curve from 0 to 1.
@@ -37,7 +33,7 @@ ui_moment control_moment(double at, float opacity) {
 }
 
 void control_passage_moments(const control_passage *passage, ui_moment *moments) {
-    const curve pace = CURVES[passage->pace];
+    const control_curve pace = CURVES[passage->pace];
     for (int index = 0; index < CONTROL_PASSAGE_MOMENTS; index++) {
         const float along = (float)index / (float)(CONTROL_PASSAGE_MOMENTS - 1);
         moments[index] = ui_moment_between(&passage->from, &passage->to, on_curve(pace.y1, pace.y2, along));

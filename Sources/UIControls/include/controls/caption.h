@@ -20,6 +20,8 @@
 #define CONTROL_CAPTION_HEIGHT 15.0F
 /** @brief Distance from its upper edge to the line its letters stand on, in points. */
 #define CONTROL_CAPTION_BASE 11.0F
+/** @brief Points from the slot of a key down to the line the caption below it stands on. */
+#define CONTROL_CAPTION_DROP 15.0F
 /** @brief The most bytes of a caption in UTF-8, with a closing zero. A longer one ends after the last whole character. */
 #define CONTROL_CAPTION_BYTES 96
 

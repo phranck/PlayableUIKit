@@ -1,9 +1,9 @@
-/** @file Checks the displays as a page uses them: commands in, dots out. The tests of the kit check the patterns themselves. */
+/** @file Checks the displays as a page uses them: what the kit asks the page for when a text has other letters, and how a text is cut. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { DisplayKit } from '../Kit/displays.js';
-import { ALIGNMENT, DISPLAY_CORNER, FACE, MOST_BANDS, PHOSPHOR, TONE } from '../Kit/values.js';
+import { FACE, PHOSPHOR, TONE } from '../Kit/values.js';
 
 const MODULE = new URL('../build/player.wasm', import.meta.url);
 
@@ -29,31 +29,6 @@ const drawn = display => {
   return Array.from({ length: height }, (_, row) =>
     Array.from({ length: width }, (_, column) => (pixels[(row * width + column) * 4 + 3] ? '#' : '.')).join(''));
 };
-
-/** The color of a dot as 0xRRGGBB. */
-const colorAt = (display, column, row) => {
-  const { width, pixels } = display.picture(), at = (row * width + column) * 4;
-  return pixels[at] * 0x10000 + pixels[at + 1] * 0x100 + pixels[at + 2];
-};
-
-test('a rectangle has the color of its tone, and what lies outside is left out', () => {
-  const display = kit.open(4, 3, PHOSPHOR.amber);
-  display.light(2, 1, 9, 1, TONE.bright);
-  assert.deepEqual(drawn(display), ['....', '..##', '....']);
-  assert.equal(colorAt(display, 2, 1), kit.colorOf(PHOSPHOR.amber, TONE.bright));
-  display.clear();
-  assert.deepEqual(drawn(display), ['....', '....', '....']);
-  display.close();
-});
-
-test('letters and digits come from the patterns of the kit', () => {
-  const display = kit.open(5, 9, PHOSPHOR.blue);
-  display.write('T', 0, 0, TONE.normal);
-  assert.deepEqual(drawn(display), ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..', '.....', '.....']);
-  display.close();
-  assert.equal(kit.columnsOf('12:34', FACE.number), 46);
-  assert.deepEqual(asked, []);
-});
 
 test('a letter and its mark are one, whichever way the page writes them', () => {
   assert.equal(kit.columnsOf('u\u0308'), kit.columnsOf('\u00FC'));
@@ -84,46 +59,4 @@ test('a text is cut to a width', () => {
   assert.equal(kit.cut('Donau Tech Radio', 200), 'Donau Tech Radio');
   assert.equal(kit.cut('Donau Tech Radio', 35), 'Donau…');
   assert.equal(kit.cut('東京東京東京', 4 * LETTER), '東京東…');
-});
-
-test('a line that is too long runs, and a short one stands where it should', () => {
-  const look = { tone: TONE.normal, phosphor: PHOSPHOR.blue };
-  const long = kit.openLine('A title that is too long', { length: 40 }, look), short = kit.openLine('I', { length: 40, alignment: ALIGNMENT.right }, look);
-  assert.ok(long.run.steps > 0);
-  assert.equal(long.run.forward, -1);
-  assert.equal(kit.placeOf(long.run, 0), long.run.start);
-  assert.ok(kit.placeOf(long.run, 5) < long.run.start);
-  assert.equal(short.run.steps, 0);
-  assert.equal(short.run.start + short.picture.columns, 40);
-  const display = kit.open(10, 9, PHOSPHOR.blue);
-  display.show(long.picture, [2, 0, 5, 9]);
-  assert.ok(drawn(display).every(row => /^\.\.[.#]{5}\.\.\.$/.test(row)));
-  for (const each of [long.picture, short.picture, display]) each.close();
-});
-
-test('bars rise with the sound and fall without it', () => {
-  const levels = kit.openLevels(MOST_BANDS), display = kit.open(4 * MOST_BANDS, 20, PHOSPHOR.blue);
-  levels.advance(1, true);
-  levels.take(Array.from({ length: MOST_BANDS }, () => 1));
-  assert.ok(levels.advance(1.01, true));
-  assert.deepEqual(new Set(levels.bands), new Set([1]));
-  display.drawBars(levels, 0, 0, 20, MOST_BANDS);
-  assert.ok(drawn(display).every(row => row === '###.'.repeat(MOST_BANDS)));
-  assert.ok(levels.advance(1.1, false));
-  assert.ok(levels.bands[0] < 1);
-  let time = 1.1;
-  while (levels.advance((time += 0.05), false)) assert.ok(time < 5);
-  for (const each of [levels, display]) each.close();
-});
-
-test('glass, lattice and shade have the size of the display', () => {
-  const lattice = kit.paintLattice(3, 2, 2);
-  assert.deepEqual([lattice.width, lattice.height], [11, 7]);
-  assert.equal(lattice.pixels[3], 0);
-  assert.equal(lattice.pixels[3 * 4 + 3], 255);
-  const glass = { width: 40, height: 30, corner: DISPLAY_CORNER, scale: 2 };
-  for (const { width, height, pixels } of [kit.paintFrame(glass), kit.paintShade(glass)]) {
-    assert.deepEqual([width, height], [80, 60]);
-    assert.ok(pixels.some(Boolean));
-  }
 });

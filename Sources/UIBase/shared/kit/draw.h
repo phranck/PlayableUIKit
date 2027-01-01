@@ -346,6 +346,13 @@ void ui_draw_rim(ui_target *target, ui_rect inside, ui_rect beyond, float radius
 void ui_draw_hole(ui_target *target, ui_rect rect, float radius);
 
 /**
+ * @brief Rounds the corners of everything painted so far, for a picture that was painted pixel by pixel.
+ * @param target the target, whose whole area gets the corners
+ * @param radius their radius as in ui_draw_round_rect()
+ */
+void ui_draw_corners(ui_target *target, float radius);
+
+/**
  * @brief Draws a horizontal line.
  * @param target the target
  * @param x      its left end

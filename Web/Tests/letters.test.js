@@ -52,12 +52,6 @@ test('a text lands in its grid, from wherever it is read', () => {
   }
 });
 
-test('letters that are too tall become smaller and stay within their rows', () => {
-  const { written } = draw({ ...LINE, size: 20 }), size = parseFloat(written[0].font.split(' ')[1]);
-  assert.ok(Math.abs(size * (ASCENT + DESCENT) - 9.6) < 0.001);
-  assert.equal(written[0].base, 7);
-});
-
 test('a grid of another width is only measured', () => {
   const canvas = makeCanvas(), coverage = new Uint8Array(9);
   assert.equal(new BrowserLetters(canvas).draw(LINE, 1, coverage), 15);

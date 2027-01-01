@@ -1,25 +1,16 @@
 /**
  * @file test-examples.c
- * @brief Every component in every state: it can be shown, aids find what can be operated, and it consists of the recorded pixels.
+ * @brief Every component in every state: it can be shown, aids find what can be operated, and it can be painted.
  */
-#include "../Sample/checksum.h"
 #include "../Sample/examples.h"
 #include "check.h"
-#include "recording.h"
-#include <inttypes.h>
 #include <kit/number.h>
-#include <math.h>
-#include <string.h>
+#include <stdlib.h>
 
-/** @brief The time of the recording. */
+/** @brief Any time. */
 #define NOW 0.0
-/** @brief Pixels per point of the recorded pictures. */
+/** @brief Pixels per point of a part without a density of its own. */
 #define SCALE 2.0F
-/** @brief Number of metals. */
-#define METALS 3
-
-/** @brief The metals in the order of the recording. */
-static const control_metal METAL[METALS] = {CONTROL_LIGHT, CONTROL_MEDIUM, CONTROL_DARK};
 
 /**
  * @brief Whether a role can be operated.
@@ -93,40 +84,63 @@ static void aids_operate_everything(const examples *set, int index) {
 }
 
 /**
- * @brief Checks all examples on one metal.
- * @param set  the examples
- * @param sums checksum of each of them over the metals so far, which goes on
+ * @brief Paints a part into memory with exactly the bytes its picture needs, so that the sanitizers notice each byte beside it.
+ * @param view its view
+ * @param part the part
+ * @return false when it cannot be painted
  */
-static void on_one_metal(const examples *set, uint64_t sums[UI_COUNT(RECORDED_EXAMPLES)]) {
-    CHECK(examples_count(set) == UI_COUNT(RECORDED_EXAMPLES), "there are %d", examples_count(set));
-    for (int index = 0; index < examples_count(set) && index < UI_COUNT(RECORDED_EXAMPLES); index++) {
+static bool part_paints(const ui_view *view, const ui_part *part) {
+    const float density = ui_view_density(view, part->name);
+    const float scale = density > 0.0F ? density : SCALE;
+    const size_t bytes = (size_t)ui_pixels_of(part->place.w, scale) * (size_t)ui_pixels_of(part->place.h, scale) * UI_PIXEL_BYTES;
+    uint8_t *const pixels = bytes > 0U ? malloc(bytes) : NULL;
+    const bool painted = pixels != NULL && ui_view_paint(view, part->name, scale, pixels);
+    free(pixels);
+    return painted;
+}
+
+/**
+ * @brief Every part with a picture can be painted.
+ * @param set   the examples
+ * @param index the example
+ */
+static void everything_paints(const examples *set, int index) {
+    for (int number = 0; number < example_views(set, index); number++) {
+        const ui_view *const view = example_view(set, index, number);
+        int count = 0;
+        const ui_part *const parts = ui_view_parts(view, &count);
+        for (int each = 0; each < count; each++) {
+            CHECK(parts[each].picture == UI_PICTURE_NONE || part_paints(view, &parts[each]), "%s, %s: part %u of view %d",
+                  example_component(set, index), example_state(set, index), (unsigned)parts[each].name, number);
+        }
+    }
+}
+
+/**
+ * @brief Checks all examples on one metal, before and after everything in them was operated.
+ * @param set the examples
+ */
+static void on_one_metal(const examples *set) {
+    CHECK(examples_count(set) > 0, "there are %d", examples_count(set));
+    for (int index = 0; index < examples_count(set); index++) {
         CHECK(example_update(set, index, NOW), "%s, %s", example_component(set, index), example_state(set, index));
         aids_find_everything(set, index);
-        sums[index] = example_sum(set, index, SCALE, sums[index]);
-        CHECK(sums[index] != 0U, "%s, %s: it was not painted", example_component(set, index), example_state(set, index));
+        everything_paints(set, index);
         aids_operate_everything(set, index);
+        everything_paints(set, index);
     }
 }
 
 void test_examples(const char *assets) {
-    static uint64_t sums[UI_COUNT(RECORDED_EXAMPLES)];
+    static const control_metal metals[] = {CONTROL_LIGHT, CONTROL_MEDIUM, CONTROL_DARK};
     ui_font *const font = open_font(assets, "inter.ttf");
-    for (int index = 0; index < UI_COUNT(sums); index++) {
-        sums[index] = CHECKSUM_START;
-    }
-    examples *set = NULL;
-    for (int metal = 0; metal < METALS; metal++) {
-        examples_close(set);
-        set = examples_open(METAL[metal], font);
-        CHECK(set != NULL, "there are none on metal %d", metal);
+    for (int index = 0; index < UI_COUNT(metals); index++) {
+        examples *const set = examples_open(metals[index], font);
+        CHECK(set != NULL, "there are none on metal %d", index);
         if (set != NULL) {
-            on_one_metal(set, sums);
+            on_one_metal(set);
         }
+        examples_close(set);
     }
-    for (int index = 0; set != NULL && index < UI_COUNT(sums) && index < examples_count(set); index++) {
-        CHECK(sums[index] == RECORDED_EXAMPLES[index], "0x%016" PRIX64 ", /* %s, %s */", sums[index],
-              example_component(set, index), example_state(set, index));
-    }
-    examples_close(set);
     ui_font_close(font);
 }

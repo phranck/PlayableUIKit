@@ -63,6 +63,9 @@ void ui_view_close(ui_view *view) {
  * @return the part, or NULL when the view does not show it
  */
 static const ui_part *part_named(const ui_view *view, uint32_t name) {
+    if (name == UI_PART_NONE) {
+        return NULL;
+    }
     for (int index = 0; index < view->count; index++) {
         if (view->parts[index].name == name) {
             return &view->parts[index];
@@ -139,6 +142,10 @@ bool ui_view_update(ui_view *view, const void *state, double time) {
 const ui_part *ui_view_parts(const ui_view *view, int *count) {
     *count = view != NULL ? view->count : 0;
     return *count > 0 ? view->parts : NULL;
+}
+
+float ui_view_density(const ui_view *view, uint32_t name) {
+    return view != NULL && view->kind->density != NULL ? view->kind->density(view->memory, name) : 0.0F;
 }
 
 double ui_view_next(const ui_view *view) { return view != NULL ? view->next : INFINITY; }
@@ -282,14 +289,27 @@ static bool covers(const ui_part *part, float x, float y, double time) {
                             middle_y + (down * cosine - across * sine) / moment.scale_y);
 }
 
-uint32_t ui_view_part_at(const ui_view *view, float x, float y, double time) {
+/**
+ * @brief Finds the front part a press can reach.
+ * @param view the view, or NULL
+ * @param x place on the surface
+ * @param y the same downwards
+ * @param time when, on the clock of the view
+ * @return the part that takes the press, or NULL for none
+ */
+static const ui_part *part_at(const ui_view *view, float x, float y, double time) {
     for (int index = view != NULL ? view->count - 1 : -1; index >= 0; index--) {
         const ui_part *part = &view->parts[index];
         if (part->touch != UI_TOUCH_PASSES && covers(part, x, y, time)) {
-            return takes_presses(part) ? part->name : UI_PART_NONE;
+            return takes_presses(part) ? part : NULL;
         }
     }
-    return UI_PART_NONE;
+    return NULL;
+}
+
+uint32_t ui_view_part_at(const ui_view *view, float x, float y, double time) {
+    const ui_part *const part = part_at(view, x, y, time);
+    return part != NULL ? part->name : UI_PART_NONE;
 }
 
 ui_action ui_view_press(ui_view *view, const ui_press *press) {
@@ -297,29 +317,30 @@ ui_action ui_view_press(ui_view *view, const ui_press *press) {
     if (view == NULL || press == NULL) {
         return nothing;
     }
-    uint32_t name = view->held;
+    const ui_part *part = NULL;
     switch (press->step) {
     case UI_PRESS_OVER:
     case UI_PRESS_ROLLED:
     case UI_PRESS_NOTCHED:
-        name = ui_view_part_at(view, press->x, press->y, press->time);
+        part = part_at(view, press->x, press->y, press->time);
         break;
     case UI_PRESS_AWAY:
-        name = UI_PART_NONE;
         break;
     case UI_PRESS_DOWN:
         if (view->held != UI_PART_NONE) {
             cancel(view, part_named(view, view->held), press->time);
         }
-        name = ui_view_part_at(view, press->x, press->y, press->time);
-        view->held = name;
+        part = part_at(view, press->x, press->y, press->time);
+        view->held = part != NULL ? part->name : UI_PART_NONE;
         view->last = *press;
         break;
     case UI_PRESS_MOVED:
+        part = part_named(view, view->held);
         view->last = *press;
         break;
     case UI_PRESS_UP:
     case UI_PRESS_CANCELED:
+        part = part_named(view, view->held);
         view->held = UI_PART_NONE;
         break;
     case UI_PRESS_CHOSEN:
@@ -329,11 +350,8 @@ ui_action ui_view_press(ui_view *view, const ui_press *press) {
     case UI_PRESS_LOWERED_FAR:
     case UI_PRESS_MOST:
     case UI_PRESS_LEAST:
-        return is_operable(part_named(view, press->part)) ? pass_on(view, part_named(view, press->part), press) : nothing;
+        part = part_named(view, press->part);
+        return is_operable(part) ? pass_on(view, part, press) : nothing;
     }
-    const ui_part *part = part_named(view, name);
-    if (takes_presses(part)) {
-        return pass_on(view, part, press);
-    }
-    return press->step == UI_PRESS_OVER || press->step == UI_PRESS_AWAY ? pass_on(view, NULL, press) : nothing;
+    return part != NULL || press->step == UI_PRESS_OVER || press->step == UI_PRESS_AWAY ? pass_on(view, part, press) : nothing;
 }

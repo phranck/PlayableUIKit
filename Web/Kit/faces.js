@@ -33,8 +33,10 @@ class Piece {
    * @param {number} now the time in seconds
    */
   show(part, paint, now) {
-    const { x, y, width, height, picture, course } = part;
-    Object.assign(this.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+    const { x, y, width, height, picture, course, density } = part;
+    Object.assign(this.canvas.style, {
+      left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, imageRendering: density ? 'pixelated' : '',
+    });
     if (picture !== this.#picture) {
       this.#picture = picture;
       // A part without a picture only marks a place

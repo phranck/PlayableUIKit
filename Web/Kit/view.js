@@ -18,11 +18,11 @@ import { COURSE, MOMENT, PART, PRESS_STEP } from './control-values.js';
 
 /**
  * One piece of a view, a `ui_part`. The fields of its `ui_aid` stand beside the others.
- * @typedef {{name: number, picture: number, x: number, y: number, width: number, height: number, course: Course | null, touch: number, role: number, disabled: boolean, value: number, low: number, high: number}} Part
+ * @typedef {{name: number, picture: number, x: number, y: number, width: number, height: number, course: Course | null, touch: number, role: number, disabled: boolean, value: number, low: number, high: number, density: number}} Part
  */
 
-/** Bytes of a number of parts. */
-const COUNT_BYTES = Int32Array.BYTES_PER_ELEMENT;
+/** Each call copies this zero into the module for the number of parts. */
+const EMPTY_COUNT = new Uint8Array(Int32Array.BYTES_PER_ELEMENT);
 
 /** Wasm numbers are little-endian on every machine. */
 const LITTLE_ENDIAN = true;
@@ -85,11 +85,17 @@ export class View {
     this.at = at;
   }
 
-  /** Reads its parts, which every update and every press may change. */
+  /** Replaces the parts with a new snapshot. Its courses stay valid after the module reuses their memory. */
   refresh() {
     this.parts = this.kit.within(hold => {
-      const count = hold(new Uint8Array(COUNT_BYTES)), first = this.kit.exports.ui_view_parts(this.at, count);
-      return this.#readAll(PART, first, this.kit.integers(count, 1)[0]).map(part => ({ ...part, course: this.#readCourse(part.course) }));
+      const count = hold(EMPTY_COUNT), first = this.kit.exports.ui_view_parts(this.at, count);
+      const parts = this.#readAll(PART, first, this.kit.integers(count, 1)[0]);
+      const density = this.kit.exports.ui_view_density;
+      for (const part of parts) {
+        part.course = this.#readCourse(part.course);
+        part.density = part.picture && density ? density(this.at, part.name) : 0;
+      }
+      return parts;
     });
   }
 
@@ -101,11 +107,11 @@ export class View {
   /**
    * Paints a part.
    * @param {number} name
-   * @param {number} scale pixels per point
+   * @param {number} screenScale pixels per point of the screen. A part with a density of its own has that many instead
    * @returns {import('./module.js').Picture}
    */
-  paint(name, scale) {
-    const { width, height } = this.parts.find(part => part.name === name);
+  paint(name, screenScale) {
+    const { width, height, density } = this.parts.find(part => part.name === name), scale = density || screenScale;
     return this.kit.picture({ width, height, scale }, pixels => this.kit.exports.ui_view_paint(this.at, name, scale, pixels));
   }
 

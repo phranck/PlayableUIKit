@@ -105,7 +105,13 @@ static void close_button(void *memory) {
 }
 
 /** @brief An invented button. */
-static const ui_kind BUTTON = {sizeof(button_memory), 2, fits_button, arrange_button, paint_button, press_button, close_button};
+static const ui_kind BUTTON = {.memory = sizeof(button_memory),
+                               .most_parts = 2,
+                               .fits = fits_button,
+                               .arrange = arrange_button,
+                               .paint = paint_button,
+                               .press = press_button,
+                               .close = close_button};
 
 /** @brief State of a row. */
 typedef struct {
@@ -162,7 +168,13 @@ static ui_action press_row(void *memory, const ui_part *part, const ui_press *pr
 }
 
 /** @brief An invented row. */
-static const ui_kind ROW = {sizeof(row_memory), MOST, fits_row, arrange_row, ui_members_paint, press_row, ui_members_close};
+static const ui_kind ROW = {.memory = sizeof(row_memory),
+                            .most_parts = MOST,
+                            .fits = fits_row,
+                            .arrange = arrange_row,
+                            .paint = ui_members_paint,
+                            .press = press_row,
+                            .close = ui_members_close};
 
 /** @brief A dark and a light button that never change by themselves. */
 static const button DARK = {200, INFINITY};

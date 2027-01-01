@@ -44,9 +44,9 @@ for letters in small tiny names; do
         || { echo 'error: The letters differ from their source. Run Letterings/build.py.' >&2; exit 1; }
 done
 
-# Our own files. The recording and the letters are generated, and `stb.h` only takes in the code of others.
+# Our own files. The letters are generated, and `stb.h` only takes in the code of others.
 found=$(find "${kit_modules[@]/#/$kit/Sources/}" "$kit/Tests/KitTests" "$kit/Tests/Sample" -name '*.[ch]' \
-    ! -name stb.h ! -name recording.h ! -name names.h ! -name small.h ! -name tiny.h | sort)
+    ! -name stb.h ! -name names.h ! -name small.h ! -name tiny.h | sort)
 sources=() all=()
 while IFS= read -r file; do
     all+=("$file")

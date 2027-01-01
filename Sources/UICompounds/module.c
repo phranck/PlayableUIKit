@@ -16,13 +16,9 @@
 #define TEXT_STEP 10
 /** @brief Columns of dots beside the lines at both ends. */
 #define BESIDE_TEXT 3
-/** @brief Points from the upper edge of the key to the line its caption stands on: the key, its slot, and the metal below. */
-#define CAPTION_FALL (CONTROL_DISH_SIDE + CONTROL_RECESS_GAP + 15.0F)
-/** @brief Points from the slot of the key to the middle of the lamp above it. */
-#define LAMP_RISE 7.0F
-/** @brief The most parts all members together show: ten lights and three others of the fader, five of the screen, two each of the
- * key and the lamp, both recesses and the caption. */
-#define MOST_PARTS 25
+/** @brief The most parts all members together show: ten lights and three others of the fader, five of the screen,
+ * the key with its ring and reach, two of the lamp, both recesses and the caption. */
+#define MOST_PARTS 26
 
 /** @brief Where everything in a module lies, on its surface. */
 typedef struct {
@@ -49,7 +45,7 @@ static layout lay_out(const compound_module *state) {
     const ui_rect key = {COMPOUND_MODULE_ROOM + state->width - CONTROL_RECESS_GAP - CONTROL_DISH_SIDE,
                          glass.y + glass.h + COMPOUND_MODULE_WALL - CONTROL_RECESS_GAP - CONTROL_DISH_SIDE, CONTROL_DISH_SIDE,
                          CONTROL_DISH_SIDE};
-    return (layout){.glass = glass, .key = key, .base = key.y + CAPTION_FALL};
+    return (layout){.glass = glass, .key = key, .base = key.y + key.h + CONTROL_RECESS_GAP + CONTROL_CAPTION_DROP};
 }
 
 /**
@@ -104,7 +100,7 @@ static void add_key(ui_gathering *gathering, const compound_module *state, const
                           (compound_lamp_place){.metal = state->metal,
                                                 .size = CONTROL_LAMP_SIZE,
                                                 .left = middle - CONTROL_LAMP_SIZE / 2.0F,
-                                                .middle = place.y - CONTROL_RECESS_GAP - LAMP_RISE});
+                                                .middle = place.y - CONTROL_RECESS_GAP - CONTROL_LAMP_RISE});
     }
     if (state->caption != NULL) {
         const control_caption caption = {.metal = state->metal, .font = state->font, .text = state->caption};

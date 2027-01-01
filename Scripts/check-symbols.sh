@@ -59,15 +59,15 @@ check() {
 }
 
 for module in 'PlutoVG plutovg_|PVG_FT_' 'UIBase ui_' 'UIBooks book_' 'UITitles title_' 'UIDisplays display_' 'UIControls control_' \
-    'UICompounds compound_'; do
+    'UICompounds compound_' 'UIAssemblies assembly_'; do
     read -r name prefix <<< "$module"
     # Without any name of its own the module was not read.
     [[ -n $(symbols "$name" | matching "^T ($prefix)") ]] || { echo "error: $objects/$name defines nothing, so nothing was checked." >&2; exit 1; }
     check "$name" 'ABCDGRSTVW' "$prefix" "defines names without its prefix"
 done
 # `plutovg_..._file`, `_dir`, `_sys` and `_write_...` reach for files.
-for name in UIBase UIBooks UITitles UIDisplays UIControls UICompounds; do
-    check "$name" U "ui_|book_|title_|display_|control_|compound_|plutovg_|($allowed|$added)\$" 'uses what the kit has to stay free of'
+for name in UIBase UIBooks UITitles UIDisplays UIControls UICompounds UIAssemblies; do
+    check "$name" U "ui_|book_|title_|display_|control_|compound_|assembly_|plutovg_|($allowed|$added)\$" 'uses what the kit has to stay free of'
     files=$(symbols "$name" | matching '^U plutovg_.*(_file|_dir|_sys|_write)')
     if [[ -n $files ]]; then
         echo "error: $name opens files through PlutoVG:" >&2
@@ -76,7 +76,7 @@ for name in UIBase UIBooks UITitles UIDisplays UIControls UICompounds; do
     fi
 done
 # What a view remembers lies in an object of the host. The books still hold their fonts and the current cover.
-for name in UIBase UIDisplays UIControls UICompounds; do
+for name in UIBase UIDisplays UIControls UICompounds UIAssemblies; do
     check "$name" 'BbDd' 'nothing' 'remembers something outside of the objects of its hosts'
 done
 echo 'PlayableUIKit: names, calls and memory of the C code are as they should be.'

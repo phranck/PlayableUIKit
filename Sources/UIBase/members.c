@@ -15,6 +15,9 @@
  * @return the member, or NULL when there is none with this number
  */
 static ui_member *member_numbered(const ui_members *members, uint32_t number) {
+    if (number == 0U) {
+        return NULL;
+    }
     for (int index = 0; index < members->count; index++) {
         if (members->list[index].number == number) {
             return &members->list[index];
@@ -140,7 +143,10 @@ ui_arranged ui_members_end(ui_gathering *gathering) {
     int kept = 0;
     for (int index = 0; index < members->count; index++) {
         if (members->list[index].stays) {
-            members->list[kept++] = members->list[index];
+            if (kept != index) {
+                members->list[kept] = members->list[index];
+            }
+            kept++;
         } else {
             ui_view_close(members->list[index].view);
         }
@@ -156,6 +162,11 @@ void ui_members_paint(const void *memory, const ui_part *part, ui_target *target
     }
 }
 
+float ui_members_density(const void *memory, uint32_t name) {
+    const ui_member *const member = member_numbered(memory, ui_member_number(name));
+    return member != NULL ? ui_view_density(member->view, ui_member_part(name)) : 0.0F;
+}
+
 /**
  * @brief Tells the member a pointer was over that it is gone, once it is over another one or over none.
  * @param members the members
@@ -163,13 +174,31 @@ void ui_members_paint(const void *memory, const ui_part *part, ui_target *target
  * @param press   what the pointer did
  */
 static void leave(ui_members *members, uint32_t number, const ui_press *press) {
+    if (members->over == number) {
+        return;
+    }
     const ui_member *const before = member_numbered(members, members->over);
-    if (before != NULL && before->number != number) {
+    if (before != NULL) {
         ui_press away = *press;
         away.step = UI_PRESS_AWAY;
         (void)ui_view_press(before->view, &away);
     }
     members->over = number;
+}
+
+void ui_members_cover(ui_gathering *gathering, uint32_t number) {
+    ui_members *const members = gathering->members;
+    if (members == NULL || !ui_members_fit(gathering)) {
+        return;
+    }
+    ui_member *const member = member_numbered(members, number);
+    if (member != NULL) {
+        member->stays = true;
+        if (members->over == number) {
+            const ui_press away = {.step = UI_PRESS_AWAY, .time = gathering->time};
+            leave(members, 0U, &away);
+        }
+    }
 }
 
 ui_answer ui_members_press(ui_members *members, const ui_part *part, const ui_press *press) {

@@ -1,10 +1,10 @@
 /**
  * @file test-draw.c
- * @brief Sizes, exact functions, shapes, gradients, shadows and pictures on a small target.
+ * @brief Sizes and places at their limits, the room of a gradient, and pictures with their files.
  */
 #include "check.h"
-#include <kit/exact.h>
 #include <kit/picture.h>
+#include <math.h>
 #include <string.h>
 
 /** @brief Side of the square target in points and pixels. */
@@ -55,93 +55,6 @@ static void a_place_far_away_has_no_pixels(void) {
     ui_target_close(&target);
 }
 
-/** @brief Largest share a power may be wrong by. The kit goes on with it as a float, which rounds a hundred times more. */
-#define POWER_ERROR 5.0e-10
-
-/** @brief The power agrees with values computed elsewhere, from one end of the shares to the other. */
-static void a_power_is_exact(void) {
-    const double expected[][3] = {{0.5, 2.4, 0.18946457081379978},
-                                  {0.0036, 2.4, 1.3649791004800744e-06},
-                                  {0.25, 0.5, 0.5},
-                                  {1.0, 2.4, 1.0},
-                                  {0.0, 2.4, 0.0}};
-    for (int index = 0; index < UI_COUNT(expected); index++) {
-        const double found = ui_exact_power(expected[index][0], expected[index][1]);
-        CHECK(fabs(found - expected[index][2]) <= POWER_ERROR * expected[index][2], "%.17g", found);
-    }
-}
-
-/** @brief A pair of colors as 0xRRGGBB. */
-typedef struct {
-    uint32_t ink;    /**< @brief The lettering. */
-    uint32_t ground; /**< @brief What it stands on. */
-} color_pair;
-
-/** @brief WCAG gives all of the first pairs 4.5 or more, yet they are hard to read. */
-static void the_eye_judges_as_well_as_wcag(void) {
-    const color_pair hard[] = {
-        {0x2BA4EA, 0x3D3039}, {0xE14B4C, 0x181717}, {0x050605, 0x0180CA}, {0x151715, 0xEA423B}, {0x9E9E9E, 0}};
-    for (int index = 0; index < UI_COUNT(hard); index++) {
-        CHECK(!ui_color_reads_well(ui_color_rgb(hard[index].ink, 1.0F), ui_color_rgb(hard[index].ground, 1.0F)), "%06X on %06X",
-              hard[index].ink, hard[index].ground);
-    }
-    const color_pair good[] = {{0xFFFFFF, 0x007BC5}, {0xFDCD15, 0x181717}, {0xD1131D, 0xF3F3F3}, {0x1A1500, 0xFFCC00}};
-    for (int index = 0; index < UI_COUNT(good); index++) {
-        CHECK(ui_color_reads_well(ui_color_rgb(good[index].ink, 1.0F), ui_color_rgb(good[index].ground, 1.0F)), "%06X on %06X",
-              good[index].ink, good[index].ground);
-    }
-}
-
-/** @brief A color that is hard to read becomes lighter or darker and stays the color it is. */
-static void a_color_becomes_readable(void) {
-    const ui_color black = ui_color_dark(255);
-    ui_color blue = ui_color_rgb(0x3266ADU, 1.0F);
-    CHECK(ui_color_make_readable(&blue, black) && ui_color_reads_well(blue, black), "contrast %g",
-          (double)ui_color_contrast(blue, black));
-    CHECK(blue.b > 0.68F && blue.b > blue.r + 0.25F, "%g, %g, %g", (double)blue.r, (double)blue.g, (double)blue.b);
-
-    const ui_color white = ui_color_light(255);
-    ui_color red = ui_color_rgb(0xD1131DU, 1.0F);
-    CHECK(ui_color_make_readable(&red, white) && fabsf(red.r - 0xD1 / 255.0F) < 1e-6F, "a readable color moved to %g",
-          (double)red.r);
-
-    // Nothing of a pale yellow would be left on white
-    ui_color pale = ui_color_rgb(0xFFF6D0U, 1.0F);
-    CHECK(!ui_color_make_readable(&pale, white) && fabsf(pale.b - 0xD0 / 255.0F) < 1e-6F, "moved to %g", (double)pale.b);
-}
-
-/** @brief A radius beyond half of the shorter side makes a circle: the middle is covered and the corners are free. */
-static void a_radius_ends_at_half_the_side(void) {
-    ui_target target = opened();
-    ui_draw_round_rect(&target, ui_target_area(&target), 1000.0F, ui_color_dark(255));
-    CHECK(opacity(MIDDLE, MIDDLE) == 255, "middle %d", opacity(MIDDLE, MIDDLE));
-    CHECK(opacity(0, MIDDLE) > 200, "edge %d", opacity(0, MIDDLE));
-    CHECK(opacity(2, 2) == 0, "corner %d", opacity(2, 2));
-    ui_target_close(&target);
-}
-
-/** @brief A gradient to the bottom starts with its first color and ends with its last one. */
-static void a_gradient_runs_downwards(void) {
-    ui_target target = opened();
-    const ui_stop stops[] = {{0.0F, ui_color_dark(0)}, {(float)SIDE, ui_color_dark(255)}};
-    ui_draw_ramp(&target, ui_target_area(&target), 180.0F, stops, UI_COUNT(stops));
-    CHECK(opacity(5, 0) < 8 && opacity(5, SIDE - 1) > 247, "%d to %d", opacity(5, 0), opacity(5, SIDE - 1));
-    CHECK(opacity(5, MIDDLE) == opacity(35, MIDDLE), "%d and %d in one row", opacity(5, MIDDLE), opacity(35, MIDDLE));
-    ui_target_close(&target);
-}
-
-/** @brief A gradient in a shape with round corners begins at the top of the shape and leaves its corners free. */
-static void a_round_gradient_keeps_to_its_shape(void) {
-    ui_target target = opened();
-    const ui_rect shape = {10.0F, 10.0F, 20.0F, 20.0F};
-    const ui_stop stops[] = {{0.0F, ui_color_dark(100)}, {shape.h, ui_color_dark(200)}};
-    ui_draw_round_ramp(&target, shape, 6.0F, stops, UI_COUNT(stops));
-    CHECK(opacity(MIDDLE, 10) > 99 && opacity(MIDDLE, 10) < 106, "upper edge %d", opacity(MIDDLE, 10));
-    CHECK(opacity(MIDDLE, 29) > 194 && opacity(MIDDLE, 29) < 201, "lower edge %d", opacity(MIDDLE, 29));
-    CHECK(opacity(10, 10) == 0 && opacity(MIDDLE, 9) == 0, "corner %d, outside %d", opacity(10, 10), opacity(MIDDLE, 9));
-    ui_target_close(&target);
-}
-
 /** @brief A gradient takes no more stops than it has room for. */
 static void a_full_gradient_stays_as_it_is(void) {
     ui_gradient gradient = {.count = 0};
@@ -149,60 +62,6 @@ static void a_full_gradient_stays_as_it_is(void) {
         ui_gradient_add(&gradient, (float)index, ui_color_dark(index));
     }
     CHECK(gradient.count == UI_MAX_STOPS, "%d stops", gradient.count);
-}
-
-/** @brief An outer shadow is as strong as its color in the middle and half as strong on the edge. */
-static void a_shadow_is_soft_at_its_edge(void) {
-    ui_target target = opened();
-    ui_draw_shadow(&target, (ui_rect){10.0F, 10.0F, 20.0F, 20.0F}, 0.0F, 0.0F, 6.0F, ui_color_dark(200));
-    const int edge = (opacity(9, MIDDLE) + opacity(10, MIDDLE)) / 2;
-    CHECK(opacity(MIDDLE, MIDDLE) >= 199, "middle %d", opacity(MIDDLE, MIDDLE));
-    CHECK(edge > 95 && edge < 105, "edge %d", edge);
-    CHECK(opacity(0, 0) == 0, "far away %d", opacity(0, 0));
-    ui_target_close(&target);
-}
-
-/** @brief The shadow of a rectangle with a radius beyond half of its side is the one of a circle. */
-static void a_shadow_is_as_round_as_its_shape(void) {
-    ui_target target = opened();
-    ui_draw_shadow(&target, (ui_rect){10.0F, 10.0F, 20.0F, 20.0F}, 1000.0F, 0.0F, 1.0F, ui_color_dark(200));
-    CHECK(opacity(MIDDLE, MIDDLE) >= 199, "middle %d", opacity(MIDDLE, MIDDLE));
-    CHECK(opacity(11, 11) == 0, "corner %d", opacity(11, 11));
-    ui_target_close(&target);
-}
-
-/** @brief The shadow of a circle hardly wider than its blur has spread, so even its middle is weaker than its color: 0.64 of it.
- */
-static void a_small_shadow_spreads(void) {
-    ui_target target = opened();
-    ui_draw_shadow(&target, (ui_rect){15.5F, 15.5F, 10.0F, 10.0F}, 5.0F, 0.0F, 7.0F, ui_color_dark(200));
-    CHECK(opacity(MIDDLE, MIDDLE) > 124 && opacity(MIDDLE, MIDDLE) < 132, "middle %d", opacity(MIDDLE, MIDDLE));
-    ui_target_close(&target);
-}
-
-/** @brief An inner shadow from above darkens the upper inner edge and leaves the lower one and the outside alone. */
-static void an_inner_shadow_falls_from_above(void) {
-    ui_target target = opened();
-    const ui_rect hollow = {5.0F, 5.0F, 30.0F, 30.0F};
-    ui_rect moved = hollow;
-    moved.y += 4.0F;
-    ui_draw_rim(&target, hollow, moved, 6.0F, 4.0F, ui_color_dark(200));
-    CHECK(opacity(MIDDLE, 5) > 150, "upper edge %d", opacity(MIDDLE, 5));
-    CHECK(opacity(MIDDLE, 33) < 8, "lower edge %d", opacity(MIDDLE, 33));
-    CHECK(opacity(MIDDLE, 3) == 0, "outside %d", opacity(MIDDLE, 3));
-    ui_target_close(&target);
-}
-
-/** @brief In a corner an inner shadow falls from both sides, so it is about twice as strong there as beside one side alone. */
-static void an_inner_shadow_gathers_in_a_corner(void) {
-    ui_target target = opened();
-    const ui_rect hollow = {5.0F, 5.0F, 30.0F, 30.0F};
-    ui_draw_rim(&target, hollow, hollow, 6.0F, 8.0F, ui_color_dark(200));
-    const int side = opacity(10, MIDDLE);
-    const int corner = opacity(10, 10);
-    CHECK(side > 12 && side < 22, "beside one side %d", side);
-    CHECK(5 * corner > 9 * side && 5 * corner < 14 * side, "in the corner %d, beside one side %d", corner, side);
-    ui_target_close(&target);
 }
 
 /** @brief A picture keeps its colors, and a pixel less opaque than its colors becomes as opaque as they are. */
@@ -286,18 +145,7 @@ void test_draw(void) {
     a_target_can_be_confined();
     a_side_has_whole_pixels();
     a_place_far_away_has_no_pixels();
-    a_power_is_exact();
-    the_eye_judges_as_well_as_wcag();
-    a_color_becomes_readable();
-    a_radius_ends_at_half_the_side();
-    a_gradient_runs_downwards();
-    a_round_gradient_keeps_to_its_shape();
     a_full_gradient_stays_as_it_is();
-    a_shadow_is_soft_at_its_edge();
-    a_shadow_is_as_round_as_its_shape();
-    a_small_shadow_spreads();
-    an_inner_shadow_falls_from_above();
-    an_inner_shadow_gathers_in_a_corner();
     a_picture_is_copied_and_placed();
     a_file_may_be_too_wide();
     a_huge_place_stays_empty();

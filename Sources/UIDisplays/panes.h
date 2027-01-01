@@ -39,6 +39,13 @@ void display_draw_frame(ui_target *target, float corner);
 void display_draw_shade(ui_target *target, float corner);
 
 /**
+ * @brief Whether a light has a name.
+ * @param phosphor what a host gives
+ * @return false for a number that is none of ::display_phosphor
+ */
+bool display_is_phosphor(display_phosphor phosphor);
+
+/**
  * @brief Whether a pane can be shown.
  * @param pane the pane
  * @return false when its light has no name, a side is out of range or no dot fits
@@ -52,6 +59,14 @@ bool display_pane_fits(const display_pane *pane);
  * @return their place in points, from the edge of the first one to that of the last one
  */
 ui_rect display_pane_place(const display_pane *pane, display_area area);
+
+/**
+ * @brief Whether the frame and shade need a new size.
+ * @param previous the previous glass, initially zero
+ * @param pane   the glass for the next update
+ * @return true on the first update or if either side changes
+ */
+bool display_pane_resized(const display_pane *previous, const display_pane *pane);
 
 /**
  * @brief Shows a new state of a pane.
@@ -77,6 +92,23 @@ ui_part display_pane_part(const display_pane_memory *memory, uint32_t name);
  * @param target its clear picture
  */
 void display_pane_paint(const display_pane_memory *memory, const ui_part *part, ui_target *target);
+
+/**
+ * @brief Whether two displays show the same.
+ * @param one   a display
+ * @param other another one
+ * @return true when they have the same size and light, and every dot is the same
+ */
+bool display_same_dots(const display *one, const display *other);
+
+/**
+ * @brief Draws dots without the lines between them. Each reaches to the next one.
+ * @param target the target, as large as the dots
+ * @param shown  the display they belong to
+ * @param area   the dots, all of them within the display
+ * @param rest   the pixel of a dot without light, or 0 to leave it clear
+ */
+void display_pane_draw_light(ui_target *target, const display *shown, display_area area, uint32_t rest);
 
 /**
  * @brief Draws dots with the lines between them.

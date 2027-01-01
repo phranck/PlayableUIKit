@@ -5,18 +5,11 @@
 #ifndef MOTION_H
 #define MOTION_H
 
+#include <controls/pace.h>
 #include <kit/kind.h>
 
 /** @brief Moments of one passage. More of them look the same, because it is short. */
 #define CONTROL_PASSAGE_MOMENTS 9
-
-/** @brief How a passage gets from its beginning to its end. */
-typedef enum {
-    CONTROL_PACE_EVEN,  /**< @brief Always equally fast. The default. */
-    CONTROL_PACE_QUICK, /**< @brief Fast at first, then slower. All changes of a state have it. */
-    CONTROL_PACE_SOFT,  /**< @brief Slow at both ends. */
-    CONTROL_PACE_GLIDE  /**< @brief Very fast at first and long to its rest. Whatever goes to another place has it. */
-} control_pace;
 
 /** @brief A passage from one moment to another. */
 typedef struct {

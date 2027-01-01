@@ -97,5 +97,5 @@ jobs:
           Scripts/build-web.sh
           # The values a page shares with the C code are committed, and nobody edits them by hand.
           git diff --exit-code -- Web/Kit Resources/Badges
-      - name: Compare its pixels with the recorded ones
+      - name: Test the kit as a page uses it
         run: node --test Web/Tests/*.test.js

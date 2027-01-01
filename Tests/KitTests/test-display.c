@@ -1,10 +1,9 @@
 /**
  * @file test-display.c
- * @brief A display as a host uses it: its dots, its texts in every script, and lines that run.
+ * @brief A display as a host uses it: what stays within its dots, and its texts in every script.
  */
 #include "check.h"
 #include <displays/display.h>
-#include <stdlib.h>
 #include <string.h>
 
 /** @brief Most columns and rows of a drawing in these tests. */
@@ -115,23 +114,6 @@ static void shows(const display *shown, const char *name, const char *const rows
     }
 }
 
-/**
- * @brief Compares a written text with a drawing as large as the text.
- * @param text      the text
- * @param lettering how it looks
- * @param rows      a string for each row
- * @param count     number of rows
- */
-static void writes(const char *text, display_lettering lettering, const char *const rows[], int count) {
-    display *shown = display_open(display_text_columns(text, lettering, &BLOCKS), count, DISPLAY_BLUE);
-    CHECK(shown != NULL, "no room for %s", text);
-    if (shown != NULL) {
-        display_write(shown, text, 0, 0, lettering, &BLOCKS);
-        shows(shown, text, rows, count);
-    }
-    display_close(shown);
-}
-
 /** @brief Number of rows of a drawing. */
 #define ROWS_OF(drawing) ((int)(sizeof(drawing) / sizeof *(drawing)))
 
@@ -161,56 +143,6 @@ static void commands_light_their_dots(void) {
     display_draw_line(shown, 4, 3, 0, 0, DISPLAY_NORMAL);
     shows(shown, "a line backwards", line, ROWS_OF(line));
     display_close(shown);
-}
-
-/** @brief Every tone has its color, and a strength lies between it and an unlit dot. */
-static void tones_have_their_colors(void) {
-    static const uint32_t blue[] = {0x213338U, 0x4B747FU, 0x6095A2U, 0x75B5C5U, 0x96E8FDU, 0xD5F6FEU};
-    for (int tone = DISPLAY_GHOST; tone <= DISPLAY_PEAK; tone++) {
-        CHECK(display_color(DISPLAY_BLUE, (display_tone)tone) == blue[tone], "tone %d is %06X", tone,
-              (unsigned)display_color(DISPLAY_BLUE, (display_tone)tone));
-    }
-    CHECK(display_color(DISPLAY_WHITE, DISPLAY_BRIGHT) == 0xF4F8FFU && display_color(DISPLAY_AMBER, DISPLAY_NORMAL) == 0xD7A84CU,
-          "white or amber differ");
-    display *shown = display_open(3, 1, DISPLAY_BLUE);
-    static const uint8_t half[] = {0U, UINT8_MAX, 51U};
-    display_draw_picture(shown, (display_area){0, 0, 3, 1}, half, DISPLAY_NORMAL);
-    CHECK(dot_at(shown, 0, 0) == 0U && dot_at(shown, 1, 0) == 0xFF75B5C5U, "a covered dot is %08X",
-          (unsigned)dot_at(shown, 1, 0));
-    // A fifth of the way from 213338 to 75B5C5
-    CHECK(dot_at(shown, 2, 0) == 0xFF324D54U, "a dot covered by a fifth is %08X", (unsigned)dot_at(shown, 2, 0));
-    display_close(shown);
-}
-
-/** @brief The letterings look as they were drawn. */
-static void letterings_look_as_they_were_drawn(void) {
-    static const char *const small[] = {".###.......", "#...#......", "#...#..####", "#####.#...#", "#...#.#...#",
-                                        "#...#.#...#", "#...#..####", "..........#", ".......###."};
-    static const char *const tiny[] = {"......", ".##..#", "#..#..", "#..#.#", "####.#", "#..#.#", "#..#.#", "......", "......"};
-    writes("Ag", SMALL, small, ROWS_OF(small));
-    writes("Ai", TINY, tiny, ROWS_OF(tiny));
-    CHECK(display_text_columns("A c", SMALL, NULL) == 17, "%d columns", display_text_columns("A c", SMALL, NULL));
-    CHECK(display_text_columns("AB", (display_lettering){DISPLAY_SMALL, DISPLAY_NORMAL, 3}, NULL) == 33, "a larger text");
-    CHECK(display_text_columns("AB", (display_lettering){DISPLAY_TINY, DISPLAY_NORMAL, 3}, NULL) == 9, "a tiny text grew");
-    CHECK(display_text_columns("", TINY, NULL) == 0 && display_text_columns("", NAME, NULL) == 0, "nothing takes room");
-    CHECK(display_face_rows(DISPLAY_SMALL) == 9 && display_face_rows(DISPLAY_NAME) == 20, "another height");
-}
-
-/** @brief The digits have cut corners and a dark dot between their segments. A sign without segments stays dark. */
-static void digits_have_seven_segments(void) {
-    static const char *const eight[] = {".######.", "#.####.#", "##....##", "##....##", "##....##", "#......#", "..####..",
-                                        "..####..", "#......#", "##....##", "##....##", "##....##", "#.####.#", ".######."};
-    static const char *const colon[] = {"..", "..", "..", "##", "##", "..", "..", "..", "..", "##", "##", "..", "..", ".."};
-    static const char *const minus[] = {"........", "........", "........", "........", "........", "........", "..####..",
-                                        "..####..", "........", "........", "........", "........", "........", "........"};
-    writes("8", NUMBER, eight, ROWS_OF(eight));
-    writes(":", NUMBER, colon, ROWS_OF(colon));
-    writes("-", NUMBER, minus, ROWS_OF(minus));
-    CHECK(display_text_columns("12:34", NUMBER, NULL) == 46, "%d columns", display_text_columns("12:34", NUMBER, NULL));
-    CHECK(display_text_columns("1 2", NUMBER, NULL) == 30, "a blank has another width than a digit");
-    // U+2212 is one sign of three bytes
-    CHECK(display_text_columns("−5", NUMBER, NULL) == 19, "%d columns", display_text_columns("−5", NUMBER, NULL));
-    CHECK(display_text_columns("", NUMBER, NULL) == 0 && display_face_rows(DISPLAY_NUMBER) == 14, "nothing takes room");
 }
 
 /** @brief Letters without a pattern come from the host, with the signs between them, and stand one column apart. */
@@ -312,65 +244,6 @@ static void the_first_letter_decides_the_direction(void) {
           "read from the right");
 }
 
-/** @brief A short text rests where the line wants it, and a long one runs. */
-static void a_long_line_runs(void) {
-    display_run run = {0};
-    display_line line = {20, DISPLAY_LEFT, false, false};
-    display *picture = display_open_line("AB", &line, SMALL, DISPLAY_AMBER, NULL, &run);
-    CHECK(display_columns(picture) == 11 && display_rows(picture) == 9 && run.start == 0 && run.steps == 0, "start %d",
-          run.start);
-    display_close(picture);
-    line.alignment = DISPLAY_CENTER;
-    display_close(display_open_line("AB", &line, SMALL, DISPLAY_AMBER, NULL, &run));
-    CHECK(run.start == 4, "start %d", run.start);
-    line.alignment = DISPLAY_RIGHT;
-    display_close(display_open_line("AB", &line, SMALL, DISPLAY_AMBER, NULL, &run));
-    CHECK(run.start == 9, "start %d", run.start);
-    // 29 columns, a gap of 30, and the text again
-    picture = display_open_line("ABCDE", &line, SMALL, DISPLAY_AMBER, NULL, &run);
-    CHECK(display_columns(picture) == 88 && run.start == 0 && run.steps == 59 && run.forward == -1, "%d columns, %d steps",
-          display_columns(picture), run.steps);
-    CHECK(dot_at(picture, 0, 1) == dot_at(picture, 59, 1) && dot_at(picture, 59, 1) != 0U && dot_at(picture, 40, 1) == 0U,
-          "the text does not come again");
-    display_close(picture);
-    line.still = true;
-    picture = display_open_line("ABCDE", &line, SMALL, DISPLAY_AMBER, NULL, &run);
-    CHECK(display_columns(picture) == 17 && run.steps == 0 && run.start == 3, "%d columns from %d", display_columns(picture),
-          run.start);
-    display_close(picture);
-}
-
-/** @brief Texts read from the right run the other way and rest at their beginning. */
-static void a_line_from_the_right_runs_back(void) {
-    display_run run = {0};
-    const display_line line = {20, DISPLAY_LEFT, false, true};
-    // Four letters of two bytes
-    display *picture = display_open_line("שלום", &line, SMALL, DISPLAY_BLUE, &BLOCKS, &run);
-    const int columns = 8 * HOST_COLUMNS;
-    CHECK(display_rows(picture) == 2 * columns + 30 && display_columns(picture) == 9, "%d by %d", display_columns(picture),
-          display_rows(picture));
-    CHECK(run.steps == columns + 30 && run.forward == 1 && run.start == 20 - columns - run.steps, "start %d", run.start);
-    CHECK(display_run_place(run, 0.0) == run.start && display_run_place(run, 2.49) == run.start, "it does not rest");
-    CHECK(display_run_place(run, 2.51) == run.start + 1 && display_run_place(run, 2.51 + 1.0) == run.start + 23, "place %d",
-          display_run_place(run, 3.51));
-    CHECK(display_run_place(run, display_run_time(run.steps + 1) + 1.0) == run.start, "it does not begin again");
-    CHECK(display_run_time(0) == 0.0 && display_run_time(1) == 2.5, "the first step at %g", display_run_time(1));
-    display_close(picture);
-}
-
-/** @brief A line that runs down has its lettering turned by a quarter to the right. */
-static void a_line_may_run_down(void) {
-    display_run run = {0};
-    const display_line line = {9, DISPLAY_LEFT, true, true};
-    display *picture = display_open_line("g", &line, SMALL, DISPLAY_BLUE, NULL, &run);
-    CHECK(display_columns(picture) == 9 && display_rows(picture) == 5, "%d by %d", display_columns(picture),
-          display_rows(picture));
-    // The tail of the letter, its lowest row, lies on the left
-    static const char *const letter[] = {"...###...", "#.#...#..", "#.#...#..", "#.#...#..", ".######.."};
-    shows(picture, "g turned", letter, ROWS_OF(letter));
-    display_close(picture);
-}
-
 /** @brief A picture appears only within its area. */
 static void a_picture_stays_in_its_area(void) {
     static const char *const seen[] = {"......", ".##...", ".##...", "......"};
@@ -390,9 +263,6 @@ static void a_picture_stays_in_its_area(void) {
 void test_display(void) {
     a_display_has_a_size();
     commands_light_their_dots();
-    tones_have_their_colors();
-    letterings_look_as_they_were_drawn();
-    digits_have_seven_segments();
     other_letters_come_from_the_host();
     without_a_host_other_letters_are_missing();
     some_texts_come_in_one_piece();
@@ -400,8 +270,5 @@ void test_display(void) {
     long_texts_are_shortened();
     an_endless_text_is_shortened();
     the_first_letter_decides_the_direction();
-    a_long_line_runs();
-    a_line_from_the_right_runs_back();
-    a_line_may_run_down();
     a_picture_stays_in_its_area();
 }

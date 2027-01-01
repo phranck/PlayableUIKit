@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-/// Rules for our own C and Objective-C. All builds of the kit have to compute the same values, so nothing is contracted.
+/// Rules for our own C and Objective-C. No multiplication is contracted with an addition, as in `Scripts/kit.sh`.
 let strict: [CSetting] = [
     .unsafeFlags([
         "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Werror", "-Wshadow", "-Wconversion", "-Wsign-conversion", "-Wdocumentation",
@@ -15,7 +15,7 @@ let shared: [CSetting] = strict + [.headerSearchPath("../UIBase/shared")]
 let package = Package(
     name: "PlayableUIKit",
     platforms: [.macOS("15.0"), .iOS("17.0")],
-    products: [.library(name: "LWBooks", targets: ["LWBooks", "UIDisplays", "UIControls", "UICompounds"])],
+    products: [.library(name: "LWBooks", targets: ["LWBooks", "UIDisplays", "UIControls", "UICompounds", "UIAssemblies"])],
     targets: [
         .target(
             name: "PlutoVG",
@@ -32,6 +32,7 @@ let package = Package(
         .target(name: "UIDisplays", dependencies: ["UIBase"], cSettings: shared),
         .target(name: "UIControls", dependencies: ["UIBase"], cSettings: shared),
         .target(name: "UICompounds", dependencies: ["UIBase", "UIDisplays", "UIControls"], cSettings: shared),
+        .target(name: "UIAssemblies", dependencies: ["UIBase", "UIDisplays", "UIControls", "UICompounds"], cSettings: shared),
         .target(name: "LWBooks", dependencies: ["UIBooks", "UITitles"], resources: [.copy("Assets")], cSettings: strict),
         .testTarget(name: "LWBooksTests", dependencies: ["LWBooks"], cSettings: [.unsafeFlags(["-Wall", "-Wextra", "-Werror"])]),
     ],

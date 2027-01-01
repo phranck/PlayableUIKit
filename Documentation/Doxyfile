@@ -2,13 +2,13 @@
 # `Scripts/check.sh` runs it from the folder of the package. Whatever has no description is an error.
 PROJECT_NAME           = PlayableUIKit
 PROJECT_BRIEF          = "The interface of Playable in C, for every platform"
-INPUT                  = Sources/UIBase Sources/UIBooks Sources/UITitles Sources/UIDisplays Sources/UIControls Sources/UICompounds Tests/KitTests Tests/Sample
+INPUT                  = Sources/UIBase Sources/UIBooks Sources/UITitles Sources/UIDisplays Sources/UIControls Sources/UICompounds Sources/UIAssemblies Tests/KitTests Tests/Sample
 FILE_PATTERNS          = *.c *.h
 # By others, and the lines that take it in.
 EXCLUDE                = Sources/UIBase/stb.h
 RECURSIVE              = YES
-INCLUDE_PATH           = Sources/UIBase/include Sources/UIBase/shared Sources/UIBooks/include Sources/UITitles/include Sources/UIDisplays/include Sources/UIDisplays Sources/UIControls/include Sources/UICompounds/include Tests/Sample
-STRIP_FROM_INC_PATH    = Sources/UIBase/include Sources/UIBase/shared Sources/UIBooks/include Sources/UITitles/include Sources/UIDisplays/include Sources/UIControls/include Sources/UICompounds/include
+INCLUDE_PATH           = Sources/UIBase/include Sources/UIBase/shared Sources/UIBooks/include Sources/UITitles/include Sources/UIDisplays/include Sources/UIDisplays Sources/UIControls/include Sources/UICompounds/include Sources/UIAssemblies/include Tests/Sample
+STRIP_FROM_INC_PATH    = Sources/UIBase/include Sources/UIBase/shared Sources/UIBooks/include Sources/UITitles/include Sources/UIDisplays/include Sources/UIControls/include Sources/UICompounds/include Sources/UIAssemblies/include
 OPTIMIZE_OUTPUT_FOR_C  = YES
 EXTRACT_STATIC         = YES
 EXTRACT_LOCAL_CLASSES  = YES

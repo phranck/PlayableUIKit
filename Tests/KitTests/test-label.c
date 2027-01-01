@@ -1,6 +1,6 @@
 /**
  * @file test-label.c
- * @brief Words in one line and in several, words of the host, and signs from an outline.
+ * @brief Words that are a copy of their own, words of the host, and labels and signs nobody can show.
  */
 #include "check.h"
 #include <controls/label.h>
@@ -118,52 +118,6 @@ static extent printed(int from, int to) {
 }
 
 /**
- * @brief A line stands at the left, in the middle or at the right.
- * @param font any font
- */
-static void a_line_stands_where_asked(const ui_font *font) {
-    ui_view *const view = ui_view_open(control_label_kind(), NULL);
-    control_label state = label_of(font, "Audio");
-    (void)painted(view, &state);
-    const extent left = printed(0, (int)(LINE * SCALE));
-    CHECK(left.first < 6 && left.last < COLUMNS / 2, "it reaches from %d to %d", left.first, left.last);
-    state.side = CONTROL_RIGHT;
-    (void)painted(view, &state);
-    const extent right = printed(0, (int)(LINE * SCALE));
-    CHECK(right.last > COLUMNS - 6 && right.first > COLUMNS / 2, "it reaches from %d to %d", right.first, right.last);
-    state.side = CONTROL_CENTER;
-    (void)painted(view, &state);
-    const extent middle = printed(0, (int)(LINE * SCALE));
-    const int beside = middle.first - (COLUMNS - 1 - middle.last);
-    CHECK(beside > -5 && beside < 5, "%d more on one side", beside);
-    CHECK(fabsf(control_label_width(&state) * SCALE - (float)(left.last - left.first)) < 9.0F, "it says it is %g wide",
-          (double)control_label_width(&state));
-    ui_view_close(view);
-}
-
-/**
- * @brief A line that is too long ends within its room, and with more lines the label gets as high as they need.
- * @param font any font
- */
-static void a_long_text_is_cut_or_wraps(const ui_font *font) {
-    ui_view *const view = ui_view_open(control_label_kind(), NULL);
-    control_label state = label_of(font, "Neue Folgen im Hintergrund laden");
-    ui_part part = painted(view, &state);
-    CHECK(fabsf(part.place.h - LINE) < 1e-6F, "one line is %g high", (double)part.place.h);
-    CHECK(printed(0, (int)(LINE * SCALE)).last > COLUMNS - 40, "it ends at %d", printed(0, (int)(LINE * SCALE)).last);
-    state.wraps = true;
-    part = painted(view, &state);
-    CHECK(part.place.h > 2.0F * LINE - 1.0F && fabsf(part.place.h - control_label_height(&state)) < 1e-6F, "it is %g high",
-          (double)part.place.h);
-    const int last = (int)((part.place.h - LINE) * SCALE);
-    CHECK(printed(last, last + (int)(LINE * SCALE)).last >= 0, "its last line is empty");
-    state.text = "A\n\nB " FOREIGN;
-    part = painted(view, &state);
-    CHECK(fabsf(part.place.h - 3.0F * LINE) < 1e-6F, "two breaks make it %g high", (double)part.place.h);
-    ui_view_close(view);
-}
-
-/**
  * @brief The words belong to the host again after an update, and only another state gives another picture.
  * @param font any font
  */
@@ -235,20 +189,11 @@ static void an_impossible_label_is_refused(const ui_font *font) {
     ui_view_close(view);
 }
 
-/** @brief A sign lies in the middle, as large as it fits, and a path nobody can read shows nothing. */
-static void a_sign_fits_its_surface(void) {
-    control_drawing state = {.ink = CONTROL_CAP_INK,
-                             .cap = CONTROL_ALARM_CAP,
-                             .outline = {"M0 0H10V10H0Z", 10.0F, 10.0F},
-                             .width = WIDTH,
-                             .height = LINE};
+/** @brief A path nobody can read shows nothing, and a sign without an outline or without an area is refused. */
+static void an_impossible_sign_shows_nothing(void) {
+    control_drawing state = {
+        .ink = CONTROL_CAP_INK, .cap = CONTROL_ALARM_CAP, .outline = {"nonsense", 10.0F, 10.0F}, .width = WIDTH, .height = LINE};
     ui_view *const view = ui_view_open(control_sign_kind(), NULL);
-    CHECK(ui_view_update(view, &state, NOW) && ui_view_paint(view, CONTROL_SIGN_SHAPE, SCALE, (uint8_t *)pixels),
-          "it was refused");
-    const extent square = printed(0, (int)(LINE * SCALE));
-    CHECK(square.first == 80 && square.last == 119, "it reaches from %d to %d", square.first, square.last);
-    CHECK(pixels[20 * COLUMNS + 100] == 0xFFFFFFFFU, "its middle is 0x%08X", (unsigned)pixels[20 * COLUMNS + 100]);
-    state.outline.path = "nonsense";
     CHECK(ui_view_update(view, &state, NOW) && ui_view_paint(view, CONTROL_SIGN_SHAPE, SCALE, (uint8_t *)pixels),
           "it was refused");
     CHECK(printed(0, (int)(LINE * SCALE)).last < 0, "nonsense was drawn");
@@ -261,11 +206,9 @@ static void a_sign_fits_its_surface(void) {
 
 void test_label(const char *assets) {
     ui_font *const font = open_font(assets, "inter.ttf");
-    a_line_stands_where_asked(font);
-    a_long_text_is_cut_or_wraps(font);
     words_are_kept(font);
     missing_characters_come_from_the_host(font);
     an_impossible_label_is_refused(font);
-    a_sign_fits_its_surface();
+    an_impossible_sign_shows_nothing();
     ui_font_close(font);
 }

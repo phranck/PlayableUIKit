@@ -78,6 +78,48 @@ typedef struct {
                      the default, where one is enough. */
 } display_list;
 
+/** @brief Parts of a column in the ground of the chapter that is playing. */
+#define DISPLAY_CHAPTER_QUARTERS 4
+
+/** @brief The picture of the present chapter follows the names reserved for the lines for aids. */
+#define DISPLAY_CHAPTER_CURRENT (DISPLAY_LIST_LINE + DISPLAY_LIST_LINES)
+
+/** @brief Actions of a chapter list in addition to those of a list. */
+enum {
+    DISPLAY_CHAPTER_SLID = DISPLAY_LIST_MOVED + 1, /**< @brief Preview the fraction ui_action::value of the present chapter. */
+    DISPLAY_CHAPTER_SET,                           /**< @brief Go to the fraction ui_action::value of that chapter on release. */
+    DISPLAY_CHAPTER_LEFT                           /**< @brief End the preview without a jump. No value. */
+};
+
+/**
+ * @brief A list in which the current chapter has a picture of its own.
+ *
+ * The host owns the lines and strings for the duration of ui_view_update(). While a hand moves the edge, keep the same
+ * present line and supply the preview as the step. A change of revision or the loss of that line drops the press.
+ * The host then ends the preview itself. With a revision, updates of the step alone leave every other line untouched.
+ */
+typedef struct {
+    display_list list; /**< @brief A #DISPLAY_LIST_SINGLE. Its heard fraction stays zero. The step gives the precise edge. */
+    int step;          /**< @brief Quarters heard, from zero by default through display_chapter_steps() of the pane's columns. */
+    uint64_t revision; /**< @brief Change this number when the episode, list contents or host letters change. Zero by default
+                           to redraw all lines on every update. */
+    bool draggable;    /**< @brief True with known episode and chapter lengths. False by default for a plain press. */
+    bool centered;     /**< @brief True to center the dots vertically, otherwise start at #DISPLAY_PAD, the default. */
+} display_chapters;
+
+/**
+ * @brief Steps of the moving edge in the present chapter.
+ * @param columns number of columns of dots in the whole display
+ * @return the number of quarter columns in the ground, zero without room or above #DISPLAY_LONGEST
+ */
+int display_chapter_steps(int columns);
+
+/**
+ * @brief The kind of a chapter list with a moving edge. It takes a ::display_chapters as its state.
+ * @return the shared kind for ui_view_open(). It stays valid and needs no release
+ */
+const ui_kind *display_chapters_kind(void);
+
 /** @brief Where a line goes. */
 typedef struct {
     int from; /**< @brief Original index, starting at 0. */

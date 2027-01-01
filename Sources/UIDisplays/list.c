@@ -4,13 +4,12 @@
  */
 #include "lines.h"
 #include "panes.h"
+#include <displays/message.h>
 #include <kit/number.h>
 #include <math.h>
 
 /** @brief Empty rows above the first line. */
 #define LIST_TOP 2
-/** @brief Rows from the middle of a list without a line up to its words. */
-#define EMPTY_RISE 4
 /** @brief How far a pointer moves before it carries a line, and a finger before it scrolls or carries, in points. */
 #define POINTER_THRESHOLD 3.0F
 /** @brief See #POINTER_THRESHOLD. */
@@ -246,9 +245,10 @@ static int line_shown_at(const remembered *list, int place) {
  * @param list    the list
  * @param state   its state
  * @param letters help of the host, or NULL
+ * @param separate true when the present chapter has a picture of its own
  * @return the dots, or NULL when memory runs out
  */
-static display *draw_lines(remembered *list, const display_list *state, const ui_letters *letters) {
+static display *draw_lines(remembered *list, const display_list *state, const ui_letters *letters, bool separate) {
     const int columns = display_pane_columns(&state->pane);
     const int rows = display_pane_rows(&state->pane);
     display *const drawn = display_open(columns, rows, state->pane.phosphor);
@@ -256,21 +256,25 @@ static display *draw_lines(remembered *list, const display_list *state, const ui
         return NULL;
     }
     if (state->count == 0 && state->empty != NULL) {
-        const display_lettering lettering = {.tone = state->strong ? DISPLAY_NORMAL : DISPLAY_DIM};
-        const int column = (columns - display_text_columns(state->empty, lettering, letters)) / 2;
-        display_write(drawn, state->empty, column, rows / 2 - EMPTY_RISE, lettering, letters);
+        const display_message message = {.text = state->empty, .tone = state->strong ? DISPLAY_NORMAL : DISPLAY_DIM};
+        (void)display_write_message(drawn, &message, letters);
     }
     const bool points = list->over && !state->touched && list->hand != HAND_CARRIES;
     const int pointed = points ? line_at(list, list->y) : -1;
-    const int number = state->form == DISPLAY_LIST_DOUBLE ? display_line_numbers(state, letters) : 0;
-    for (int row = 0; row < seen_lines(state); row++) {
+    const bool numbered = state->form == DISPLAY_LIST_DOUBLE && !state->touched;
+    const int number = numbered ? display_line_numbers(state, letters) : 0;
+    const int seen = seen_lines(state);
+    for (int row = 0; row < seen; row++) {
         const int place = list->first + row;
+        if (separate && place + 1 == state->present) {
+            continue;
+        }
         const line_look look = {.index = line_shown_at(list, place),
                                 .row = LIST_TOP + row * display_line_pitch(state->form),
                                 .pointed = place == pointed,
                                 .carried = list->hand == HAND_CARRIES && place == list->target,
                                 .number = number};
-        list->words[row] = display_line_word(&state->lines[look.index], letters);
+        list->words[row] = separate ? 0 : display_line_word(&state->lines[look.index], letters);
         if (!display_line_draw(drawn, state, &look, letters)) {
             display_close(drawn);
             return NULL;
@@ -298,6 +302,25 @@ static ui_part line_part(const remembered *list, int row) {
 }
 
 /**
+ * @brief The picture of the list and the places of its lines for aids.
+ * @param list the list with its current picture
+ * @param parts receives the parts of the pane and the lines in sight
+ * @return how many parts
+ */
+static int list_parts(const remembered *list, ui_part *parts) {
+    parts[0] = display_pane_part(&list->pane, DISPLAY_PANE_FRAME);
+    parts[0].touch = UI_TOUCH_TAKES;
+    parts[0].aid.role = UI_AID_LIST;
+    parts[1] = display_pane_part(&list->pane, DISPLAY_PANE_DOTS);
+    parts[2] = display_pane_part(&list->pane, DISPLAY_PANE_SHADE);
+    const int seen = seen_lines(&list->shown);
+    for (int row = 0; row < seen; row++) {
+        parts[DISPLAY_PANE_SHADE + row] = line_part(list, row);
+    }
+    return DISPLAY_PANE_SHADE + seen;
+}
+
+/**
  * @brief Arranges a list, as ui_kind::arrange says.
  * @param memory  the list
  * @param given   its new state, a ::display_list
@@ -311,21 +334,12 @@ static ui_arranged arrange(void *memory, const void *given, double time, const u
     const display_list *const state = given;
     take_state(list, state);
     const double next = carry(list, time);
-    display *const drawn = draw_lines(list, state, letters);
+    display *const drawn = draw_lines(list, state, letters, false);
     if (drawn == NULL) {
         return (ui_arranged){UI_ARRANGED_NOT, INFINITY};
     }
     (void)display_pane_take(&list->pane, &state->pane, drawn);
-    parts[0] = display_pane_part(&list->pane, DISPLAY_PANE_FRAME);
-    parts[0].touch = UI_TOUCH_TAKES;
-    parts[0].aid.role = UI_AID_LIST;
-    parts[1] = display_pane_part(&list->pane, DISPLAY_PANE_DOTS);
-    parts[2] = display_pane_part(&list->pane, DISPLAY_PANE_SHADE);
-    const int seen = seen_lines(state);
-    for (int row = 0; row < seen; row++) {
-        parts[DISPLAY_PANE_SHADE + row] = line_part(list, row);
-    }
-    return (ui_arranged){DISPLAY_PANE_SHADE + seen, next};
+    return (ui_arranged){list_parts(list, parts), next};
 }
 
 /**
@@ -549,5 +563,232 @@ const ui_kind *display_list_kind(void) {
                                  .paint = paint,
                                  .press = press_list,
                                  .close = close};
+    return &kind;
+}
+
+/** @brief A chapter list reuses the ordinary list for presses, scrolling and all but the advancing line. */
+typedef struct {
+    remembered list;   /**< @brief First for the ordinary list's operations. */
+    display *line;     /**< @brief The advancing line or NULL out of sight. */
+    uint32_t picture;  /**< @brief Picture number of the advancing line. */
+    uint64_t revision; /**< @brief Last revision, zero when the host does not supply one. */
+    int first;         /**< @brief First line of the picture, before any scroll since then. */
+    int step;          /**< @brief Quarters heard at the last update. */
+    float start;       /**< @brief Where the hand went down across the list. */
+    bool draggable;    /**< @brief The current chapter has a known end in a known episode. */
+    bool sliding;      /**< @brief The hand is moving the edge. */
+} chapter_memory;
+
+/**
+ * @brief Whether the chapter list can be shown.
+ * @param given a ::display_chapters
+ * @return false when the list or its advancing edge does not fit
+ */
+static bool chapters_fit(const void *given) {
+    const display_chapters *const state = given;
+    if (state->list.form != DISPLAY_LIST_SINGLE || !fits(&state->list) || state->list.heard > 0.0F) {
+        return false;
+    }
+    const int steps = display_chapter_steps(display_pane_columns(&state->list.pane));
+    return steps > 0 && state->step >= 0 && state->step <= steps;
+}
+
+/**
+ * @brief Whether the picture below the advancing line needs drawing.
+ * @param kept chapter list so far
+ * @param state new state
+ * @return true if any of the lines can have changed, apart from the step alone
+ */
+static bool redraw(const chapter_memory *kept, const display_chapters *state) {
+    const display_list *const old = &kept->list.shown;
+    const display_list *const list = &state->list;
+    return state->revision == 0U || state->revision != kept->revision || old->count != list->count ||
+           old->present != list->present || old->chosen != list->chosen || old->strong != list->strong ||
+           old->pane.phosphor != list->pane.phosphor || display_pane_resized(&old->pane, &list->pane);
+}
+
+/**
+ * @brief Draws just the advancing line.
+ * @param state new state with the present line in sight
+ * @param letters help of the host with letters
+ * @return its picture or NULL when memory runs out
+ */
+static display *current_line(const display_chapters *state, const ui_letters *letters) {
+    const display_list *const list = &state->list;
+    const int rows = display_line_pitch(list->form) - 1;
+    display *const drawn = display_open(display_pane_columns(&list->pane), rows, list->pane.phosphor);
+    const line_look look = {.index = list->present - 1, .quarters = state->step};
+    if (drawn == NULL || !display_line_draw(drawn, list, &look, letters)) {
+        display_close(drawn);
+        return NULL;
+    }
+    return drawn;
+}
+
+/**
+ * @brief Draws changes before releasing the last pictures.
+ * @param kept chapter list with its new places
+ * @param state new state
+ * @param letters help of the host with letters
+ * @param all whether to renew the rest of the list as well
+ * @return false when memory runs out
+ */
+static bool renew_lines(chapter_memory *kept, const display_chapters *state, const ui_letters *letters, bool all) {
+    const display_list *const list = &state->list;
+    const int row = list->present - 1 - kept->list.first;
+    const bool visible = row >= 0 && row < seen_lines(list);
+    display *const base = all ? draw_lines(&kept->list, list, letters, true) : NULL;
+    if (all && base == NULL) {
+        return false;
+    }
+    if (all || (visible && kept->step != state->step)) {
+        display *const line = visible ? current_line(state, letters) : NULL;
+        if (visible && line == NULL) {
+            display_close(base);
+            return false;
+        }
+        display_close(kept->line);
+        kept->line = line;
+        kept->picture = ui_picture_number(kept->picture, visible);
+    }
+    if (base != NULL) {
+        (void)display_pane_take(&kept->list.pane, &list->pane, base);
+    }
+    return true;
+}
+
+/**
+ * @brief Arranges a chapter list and places its advancing line under the shade.
+ * @param memory what the chapter list remembers
+ * @param given a ::display_chapters
+ * @param time not needed, because a chapter list follows the host's clock
+ * @param letters help of the host with letters
+ * @param parts receives the list and its present line
+ * @return the parts, or #UI_ARRANGED_NOT when memory runs out
+ */
+static ui_arranged arrange_chapters(void *memory, const void *given, double time, const ui_letters *letters, ui_part *parts) {
+    (void)time;
+    chapter_memory *const kept = memory;
+    const display_chapters *const state = given;
+    const display_list *const list = &state->list;
+    chapter_memory next = *kept;
+    take_state(&next.list, list);
+    if (state->revision != kept->revision ||
+        (kept->sliding && (!state->draggable || list->present != kept->list.shown.present))) {
+        next.list.hand = HAND_RESTS;
+    }
+    next.sliding = kept->sliding && next.list.hand == HAND_PRESSES;
+    next.draggable = state->draggable;
+    next.first = next.list.first;
+    if (!renew_lines(&next, state, letters, redraw(kept, state) || next.first != kept->first)) {
+        return (ui_arranged){UI_ARRANGED_NOT, INFINITY};
+    }
+    next.step = state->step;
+    next.revision = state->revision;
+    *kept = next;
+    int count = list_parts(&kept->list, parts);
+    const int rows = display_pane_rows(&list->pane);
+    const float spare = state->centered ? (list->pane.height - display_glass_length(rows)) / 2.0F : 0.0F;
+    parts[1].place.y = DISPLAY_PAD + spare;
+    if (kept->line != NULL) {
+        const int row = list->present - 1 - kept->first;
+        const int pitch = display_line_pitch(list->form);
+        ui_rect place = parts[1].place;
+        place.y += (float)(LIST_TOP + row * pitch) * DISPLAY_DOT_PITCH;
+        place.h = display_field_length(pitch - 1);
+        parts[count++] = parts[2];
+        parts[2] = (ui_part){.name = DISPLAY_CHAPTER_CURRENT, .picture = kept->picture, .place = place};
+    }
+    return (ui_arranged){count, INFINITY};
+}
+
+/**
+ * @brief Paints the advancing line or another part of its list.
+ * @param memory the chapter list
+ * @param part what to paint
+ * @param target its clear picture
+ */
+static void paint_chapters(const void *memory, const ui_part *part, ui_target *target) {
+    const chapter_memory *const kept = memory;
+    if (part->name == DISPLAY_CHAPTER_CURRENT) {
+        const display_area all = {0, 0, display_columns(kept->line), display_rows(kept->line)};
+        display_pane_draw_dots(target, kept->line, all);
+    } else {
+        paint(memory, part, target);
+    }
+}
+
+/**
+ * @brief A sideways drag in the present chapter takes over from a click, but never interrupts scrolling.
+ * @param kept the chapter list
+ * @param press the move
+ * @return true once the hand has moved farther across than the threshold and the movement up or down
+ */
+static bool begins_slide(const chapter_memory *kept, const ui_press *press) {
+    const remembered *const list = &kept->list;
+    const float threshold = list->shown.touched ? FINGER_THRESHOLD : POINTER_THRESHOLD;
+    return kept->draggable && list->hand == HAND_PRESSES && list->shown.present > 0 &&
+           line_at(list, list->start) + 1 == list->shown.present &&
+           fabsf(press->x - kept->start) > fmaxf(threshold, fabsf(press->y - list->start));
+}
+
+/**
+ * @brief Answers a press on a chapter or the list itself.
+ * @param memory the chapter list
+ * @param part the list, a line or NULL
+ * @param press what happened
+ * @return the action of a moving edge or the ordinary list's action
+ */
+static ui_action press_chapters(void *memory, const ui_part *part, const ui_press *press) {
+    chapter_memory *const kept = memory;
+    if (press->step == UI_PRESS_DOWN) {
+        kept->start = press->x;
+    }
+    const bool moves = press->step == UI_PRESS_MOVED;
+    if (moves && begins_slide(kept, press)) {
+        kept->sliding = true;
+    }
+    if (!kept->sliding) {
+        // A finger that crosses the threshold scrolls from the original point of contact.
+        if (moves && kept->list.hand == HAND_PRESSES) {
+            kept->list.y = kept->list.start;
+        }
+        // The release chooses the chapter below the pointer, even when it started on another line.
+        if (press->step == UI_PRESS_UP && kept->list.hand == HAND_PRESSES) {
+            kept->list.line = line_at(&kept->list, press->y);
+        }
+        return press_list(memory, part, press);
+    }
+    if (moves || press->step == UI_PRESS_UP) {
+        kept->sliding = moves;
+        kept->list.hand = moves ? HAND_PRESSES : HAND_RESTS;
+        const int columns = display_pane_columns(&kept->list.shown.pane);
+        return (ui_action){moves ? DISPLAY_CHAPTER_SLID : DISPLAY_CHAPTER_SET, display_line_share(columns, press->x)};
+    }
+    if (press->step == UI_PRESS_CANCELED) {
+        kept->sliding = false;
+        kept->list.hand = HAND_RESTS;
+        return (ui_action){DISPLAY_CHAPTER_LEFT, 0.0F};
+    }
+    return NOTHING;
+}
+
+/**
+ * @brief Releases both pictures.
+ * @param memory the chapter list
+ */
+static void close_chapters(void *memory) {
+    display_close(((chapter_memory *)memory)->line);
+    close(memory);
+}
+
+const ui_kind *display_chapters_kind(void) {
+    static const ui_kind kind = {.memory = sizeof(chapter_memory),
+                                 .most_parts = DISPLAY_PANE_SHADE + DISPLAY_LIST_SIGHT + 1,
+                                 .fits = chapters_fit,
+                                 .arrange = arrange_chapters,
+                                 .paint = paint_chapters,
+                                 .press = press_chapters,
+                                 .close = close_chapters};
     return &kind;
 }

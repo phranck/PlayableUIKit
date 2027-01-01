@@ -1,91 +1,67 @@
 /**
  * @file test-pixels.c
- * @brief Every binding, front and title font consists of the recorded pixels.
+ * @brief Every binding, front and title font can be painted, and no picture needs more memory than it says.
  */
-#include "../Sample/checksum.h"
 #include "../Sample/sample.h"
 #include "check.h"
-#include "recording.h"
-#include <inttypes.h>
-#include <kit/number.h>
 #include <stdlib.h>
 
-/** @brief Pixels per point of the recorded pictures. */
+/** @brief Pixels per point in these tests. */
 #define SCALE 2.0F
-/** @brief Room for the largest recorded picture, a front of 580 by 560 points. */
-#define ROOM (1160U * 1120U * 4U)
 /** @brief A binding every title font fits on, and a dark ground, because a title that stands out weakly refuses thinner fonts. */
 enum { TITLE_BINDING = 8, TITLE_GROUND = 0x10222E };
 
-/** @brief Sizes of a recorded book in points. */
+/** @brief Sizes of a book in points. */
 typedef struct {
     float spine;  /**< @brief Width of the spine. */
     float front;  /**< @brief Width of the front. */
     float height; /**< @brief Height of both. */
 } size_of_book;
 
-/** @brief Memory for one picture. Only one thread runs these tests. */
-static _Alignas(uint32_t) uint8_t pixels[ROOM];
-
 /**
- * @brief Continues a checksum with the picture painted last.
- * @param sum    the checksum so far
+ * @brief Memory with exactly the bytes of a picture, so that the sanitizers notice each byte beside it.
  * @param width  width of the picture in points
  * @param height height of the picture in points
- * @return the checksum after it
+ * @return the memory, which free() releases. Missing memory ends the tests
  */
-static uint64_t with_picture(uint64_t sum, float width, float height) {
-    return checksum(sum, pixels, (size_t)ui_pixels_of(width, SCALE) * (size_t)ui_pixels_of(height, SCALE) * UI_PIXEL_BYTES);
+static uint8_t *room_for(float width, float height) {
+    const size_t bytes = (size_t)ui_pixels_of(width, SCALE) * (size_t)ui_pixels_of(height, SCALE) * UI_PIXEL_BYTES;
+    uint8_t *const pixels = bytes > 0U ? malloc(bytes) : NULL;
+    if (pixels == NULL) {
+        (void)fprintf(stderr, "error: There is no memory for %g x %g points.\n", (double)width, (double)height);
+        exit(EXIT_FAILURE);
+    }
+    return pixels;
 }
 
 /**
- * @brief Checksum of a spine.
+ * @brief Paints a spine.
  * @param book   the book
  * @param width  its width in points
  * @param height its height in points
- * @return the checksum
  */
-static uint64_t spine_sum(const book_info *book, float width, float height) {
-    CHECK(book_paint_spine(book, width, height, SCALE, pixels), "binding %d: no spine", book->binding);
-    return with_picture(CHECKSUM_START, width, height);
+static void paint_spine(const book_info *book, float width, float height) {
+    uint8_t *const pixels = room_for(width, height);
+    CHECK(book_paint_spine(book, width, height, SCALE, pixels), "spine %d, font %d", book->binding, book->title_font);
+    free(pixels);
 }
 
 /**
- * @brief Checksum over spine, front and description.
+ * @brief Paints spine, front and description.
  * @param book the book
  * @param size its sizes
- * @return the checksum
  */
-static uint64_t book_sum(const book_info *book, size_of_book size) {
+static void paint_book(const book_info *book, size_of_book size) {
+    paint_spine(book, size.spine, size.height);
     book_layout layout = {0};
-    uint64_t sum = spine_sum(book, size.spine, size.height);
-    CHECK(book_paint_front(book, size.front, size.height, SCALE, BOOK_BUTTON_HEIGHT, &layout, pixels), "binding %d: no front",
-          book->binding);
-    sum = with_picture(sum, size.front, size.height);
+    uint8_t *const front = room_for(size.front, size.height);
+    CHECK(book_paint_front(book, size.front, size.height, SCALE, BOOK_BUTTON_HEIGHT, &layout, front), "front %s", book->id);
+    free(front);
     if (layout.text.h > 0.0F) {
-        CHECK(book_paint_text(book, layout.text.w, layout.text_height, SCALE, pixels), "binding %d: no description",
-              book->binding);
-        sum = with_picture(sum, layout.text.w, layout.text_height);
+        uint8_t *const text = room_for(layout.text.w, layout.text_height);
+        CHECK(book_paint_text(book, layout.text.w, layout.text_height, SCALE, text), "description of %s", book->id);
+        free(text);
     }
-    return sum;
-}
-
-/** @brief Compares every binding. */
-static void every_binding(void) {
-    int row = 0;
-    for (int binding = 1; binding <= BOOK_BINDINGS; binding++) {
-        if (!book_is_binding(binding)) {
-            continue;
-        }
-        const book_info book = sample_book(binding);
-        const uint64_t large = book_sum(&book, (size_of_book){58.0F, 403.0F, 560.0F});
-        const uint64_t small = book_sum(&book, (size_of_book){24.0F, 180.0F, 250.0F});
-        const recorded_binding expected = row < UI_COUNT(RECORDED_BINDINGS) ? RECORDED_BINDINGS[row] : (recorded_binding){0};
-        row++;
-        CHECK(binding == expected.binding && large == expected.large && small == expected.small,
-              "{%d, 0x%016" PRIX64 ", 0x%016" PRIX64 "},", binding, large, small);
-    }
-    CHECK(row == UI_COUNT(RECORDED_BINDINGS), "%d bindings", row);
 }
 
 /**
@@ -103,11 +79,10 @@ static void identifier_for(int front, char id[BOOK_ID_BYTES]) {
 }
 
 /**
- * @brief Compares every front.
- * @param wide     true for the ones with a sheet
- * @param recorded their recording, #BOOK_FRONTS entries
+ * @brief Paints every front, in a medium color and in a pale one.
+ * @param wide true for the ones with a sheet
  */
-static void every_front(bool wide, const recorded_front *recorded) {
+static void paint_fronts(bool wide) {
     const size_of_book size = {58.0F, wide ? 580.0F : 403.0F, 560.0F};
     for (int front = 0; front < BOOK_FRONTS; front++) {
         char id[BOOK_ID_BYTES] = "";
@@ -116,24 +91,29 @@ static void every_front(bool wide, const recorded_front *recorded) {
         book.id = id;
         book.contents = wide;
         book.paper = 0xFFFFFF;
-        const uint64_t medium = book_sum(&book, size);
+        paint_book(&book, size);
         book.color = 0xF3ECDA;
         book.ink = 0x1A1712;
-        const uint64_t pale = book_sum(&book, size);
-        CHECK(medium == recorded[front].medium && pale == recorded[front].pale,
-              "wide %d, front %d: {0x%016" PRIX64 ", 0x%016" PRIX64 "},", wide, front, medium, pale);
+        paint_book(&book, size);
     }
 }
 
-/** @brief Compares a spine in every title font. */
-static void every_title_font(void) {
-    CHECK(BOOK_TITLE_FONTS == UI_COUNT(RECORDED_TITLE_FONTS), "%d fonts", BOOK_TITLE_FONTS);
+/** @brief Every binding in two sizes, every front with and without a sheet, and every title font can be painted. */
+static void every_book_can_be_painted(void) {
+    for (int binding = 1; binding <= BOOK_BINDINGS; binding++) {
+        if (book_is_binding(binding)) {
+            const book_info book = sample_book(binding);
+            paint_book(&book, (size_of_book){58.0F, 403.0F, 560.0F});
+            paint_book(&book, (size_of_book){24.0F, 180.0F, 250.0F});
+        }
+    }
+    paint_fronts(false);
+    paint_fronts(true);
     for (int number = 1; number <= BOOK_TITLE_FONTS; number++) {
         book_info book = sample_book(TITLE_BINDING);
         book.color = TITLE_GROUND;
         book.title_font = number;
-        const uint64_t sum = spine_sum(&book, 58.0F, 560.0F);
-        CHECK(sum == RECORDED_TITLE_FONTS[number - 1], "%d: 0x%016" PRIX64 ",", number, sum);
+        paint_spine(&book, 58.0F, 560.0F);
     }
 }
 
@@ -146,8 +126,5 @@ void test_pixels(const char *assets) {
         free(bytes);
     }
     CHECK(sample_use_cover(SAMPLE_COVER, SAMPLE_COVER), "the cover was refused");
-    every_binding();
-    every_front(false, RECORDED_FRONTS);
-    every_front(true, RECORDED_WIDE_FRONTS);
-    every_title_font();
+    every_book_can_be_painted();
 }

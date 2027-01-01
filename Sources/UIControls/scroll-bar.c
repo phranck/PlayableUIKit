@@ -13,7 +13,7 @@
 /** @brief What of the track shows around the slider, in points. */
 #define WALL 1.0F
 /** @brief How far beside the track a hand still reaches it, in points. */
-#define REACH 4.0F
+#define REACH CONTROL_SCROLL_BAR_REACH
 /** @brief Places a slider in the hand has per point. At rest it stands on whole points. */
 #define PLACES_IN_HAND 2.0F
 
@@ -115,6 +115,10 @@ static bool fits(const void *given) {
     return control_is_metal(state->metal) && state->height >= CONTROL_SCROLL_BAR_SHORTEST &&
            state->height <= UI_LONGEST - 2.0F * CONTROL_SCROLL_BAR_ROOM && state->rows >= 1 && state->seen >= 1 &&
            state->position >= 0.0F && isfinite(state->position) && state->seconds >= 0.0 && isfinite(state->seconds);
+}
+
+float control_scroll_bar_travel(const control_scroll_bar *state) {
+    return state != NULL && fits(state) ? fmaxf(travel(state), 0.0F) : 0.0F;
 }
 
 /**

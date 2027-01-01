@@ -80,6 +80,14 @@ struct ui_kind {
      * @param memory what the view remembers
      */
     void (*close)(void *memory);
+
+    /**
+     * @brief Optional scale of a picture. NULL where every part uses the scale of the screen.
+     * @param memory what the view remembers
+     * @param name part number, which may be absent from the current state
+     * @return its pixels per point, zero for an absent part or one without a fixed density
+     */
+    float (*density)(const void *memory, uint32_t name);
 };
 
 /**

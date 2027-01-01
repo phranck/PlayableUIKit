@@ -479,22 +479,38 @@ void ui_draw_rim(ui_target *target, ui_rect inside, ui_rect beyond, float radius
     }
 }
 
-void ui_draw_hole(ui_target *target, ui_rect rect, float radius) {
+/**
+ * @brief Takes away what was painted on one side of the outline of a rectangle with round corners.
+ * @param target the target
+ * @param rect   the rectangle
+ * @param radius radius of its corners as in ui_draw_round_rect()
+ * @param cells  the pixels to look at
+ * @param within true to clear the rectangle, false to clear what lies around it
+ */
+static void clear_beside(ui_target *target, ui_rect rect, float radius, ui_cells cells, bool within) {
     const float round = fitting_radius(rect, radius);
-    const ui_cells cells = ui_target_cells(target, ui_rect_grown(rect, 1.0F));
     for (int y = cells.top; y < cells.bottom; y++) {
         const float down = ui_cell_center(y, target->scale);
         const columns_between deep = deep_columns(rect, round, 1.0F / target->scale, down, target->scale, cells);
         for (int x = cells.left; x < cells.right; x++) {
             uint32_t *const pixel = ui_target_pixel(target, x, y);
             if (x >= deep.first && x < deep.end) {
-                *pixel = 0U;
+                *pixel = within ? 0U : *pixel;
                 continue;
             }
             const float share = share_within(rect, round, ui_cell_center(x, target->scale), down, target->scale);
-            ui_pixel_store(pixel, ui_pixel_load(pixel) * (1.0F - share));
+            ui_pixel_store(pixel, ui_pixel_load(pixel) * (within ? 1.0F - share : share));
         }
     }
+}
+
+void ui_draw_hole(ui_target *target, ui_rect rect, float radius) {
+    clear_beside(target, rect, radius, ui_target_cells(target, ui_rect_grown(rect, 1.0F)), true);
+}
+
+void ui_draw_corners(ui_target *target, float radius) {
+    const ui_rect area = ui_target_area(target);
+    clear_beside(target, area, radius, ui_target_cells(target, area), false);
 }
 
 /**

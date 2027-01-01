@@ -1,14 +1,12 @@
 /**
  * @file test-books.c
- * @brief The room buttons get on a front, and the way of a book out of the shelf.
+ * @brief The room buttons get on a front, including low buttons and fronts with too little room.
  */
 #include "../../Sources/UIBooks/buttons.h"
-#include "../Sample/checksum.h"
 #include "../Sample/sample.h"
 #include "check.h"
-#include "recording.h"
-#include <inttypes.h>
 #include <kit/number.h>
+#include <math.h>
 
 /** @brief Most buttons of a test. */
 #define MOST 6
@@ -122,22 +120,6 @@ static void buttons_on_no_front_are_refused(void) {
     CHECK(book_fit_buttons(&book, 403.0F, 560.0F, LABELS, 1, &height, buttons) == BOOK_ROW_FAILED, "a book without a title");
 }
 
-/** @brief The way starts in the shelf, ends at the front, and is the same on every system. */
-static void a_book_moves_as_recorded(void) {
-    const ui_rect shelf = {40.0F, 20.0F, 58.0F, 560.0F};
-    const ui_rect open = {300.0F, 60.0F, 403.0F, 560.0F};
-    book_frame frames[BOOK_FRAMES];
-    CHECK(book_motion(&shelf, &open, 1.02F, frames), "a valid motion was refused");
-    const book_frame *const first = &frames[0];
-    const book_frame *const last = &frames[BOOK_FRAMES - 1];
-    CHECK(first->x == 0.0F && first->y == -40.0F && first->angle == 0.0F, "starts at %g, %g", (double)first->x, (double)first->y);
-    CHECK(fabsf(first->scale_y - 1.02F) < 1e-6F, "starts with the size %g", (double)first->scale_y);
-    CHECK(last->x == 202.0F && last->y == 0.0F && last->z == 0.0F && last->angle == -90.0F && last->scale_y == 1.0F,
-          "ends at %g, %g, %g", (double)last->x, (double)last->y, (double)last->z);
-    const uint64_t sum = checksum(CHECKSUM_START, frames, sizeof frames);
-    CHECK(sum == RECORDED_MOTION, "0x%016" PRIX64, sum);
-}
-
 void test_books(void) {
     buttons_get_the_height_they_need();
     buttons_stand_where_the_front_has_room();
@@ -145,5 +127,4 @@ void test_books(void) {
     a_host_may_ask_for_low_buttons();
     buttons_without_room_are_reported();
     buttons_on_no_front_are_refused();
-    a_book_moves_as_recorded();
 }

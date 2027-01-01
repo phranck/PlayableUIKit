@@ -66,20 +66,21 @@ static ui_arranged arrange(void *remembered, const void *shown, double time, con
     ui_dots_close(&own->dots);
     const ui_letters_line line = {now->word, strlen(now->word), UI_LETTERS_TEXT, 4.0F, 4, 3};
     const bool drawn = ui_dots_open(&own->dots, letters, &line);
-    parts[0] =
-        (ui_part){KNOB, 1U, {0.0F, 0.0F, 40.0F, 20.0F}, &own->course, UI_TOUCH_TAKES, {UI_AID_SLIDER, false, 0.3F, 0.0F, 1.0F}};
-    parts[1] = (ui_part){SWITCH,
-                         now->on ? 2U : 1U,
-                         {20.0F, 0.0F, 20.0F, 20.0F},
-                         NULL,
-                         now->passes ? UI_TOUCH_PASSES : UI_TOUCH_TAKES,
-                         {UI_AID_SWITCH, now->locked, now->on ? 1.0F : 0.0F, 0.0F, 0.0F}};
-    parts[2] = (ui_part){WORD,
-                         drawn ? 1U : UI_PICTURE_NONE,
-                         {0.0F, 0.0F, drawn ? (float)own->dots.columns : 4.0F, 4.0F},
-                         NULL,
-                         UI_TOUCH_PASSES,
-                         {UI_AID_TEXT, false, 0.0F, 0.0F, 0.0F}};
+    parts[0] = (ui_part){.name = KNOB,
+                         .picture = 1U,
+                         .place = {0.0F, 0.0F, 40.0F, 20.0F},
+                         .course = &own->course,
+                         .touch = UI_TOUCH_TAKES,
+                         .aid = {UI_AID_SLIDER, false, 0.3F, 0.0F, 1.0F}};
+    parts[1] = (ui_part){.name = SWITCH,
+                         .picture = now->on ? 2U : 1U,
+                         .place = {20.0F, 0.0F, 20.0F, 20.0F},
+                         .touch = now->passes ? UI_TOUCH_PASSES : UI_TOUCH_TAKES,
+                         .aid = {UI_AID_SWITCH, now->locked, now->on ? 1.0F : 0.0F, 0.0F, 0.0F}};
+    parts[2] = (ui_part){.name = WORD,
+                         .picture = drawn ? 1U : UI_PICTURE_NONE,
+                         .place = {0.0F, 0.0F, drawn ? (float)own->dots.columns : 4.0F, 4.0F},
+                         .aid = {.role = UI_AID_TEXT}};
     return (ui_arranged){now->parts, time + 60.0};
 }
 
@@ -136,7 +137,13 @@ static void release(void *remembered) {
 }
 
 /** @brief The invented kind. */
-static const ui_kind KIND = {sizeof(memory), PARTS, fits, arrange, paint, press, release};
+static const ui_kind KIND = {.memory = sizeof(memory),
+                             .most_parts = PARTS,
+                             .fits = fits,
+                             .arrange = arrange,
+                             .paint = paint,
+                             .press = press,
+                             .close = release};
 
 /**
  * @brief A host whose letters are two dots wide each and covered by their code.

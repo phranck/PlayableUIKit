@@ -90,6 +90,17 @@ bool ui_members_fit(const ui_gathering *gathering);
 void ui_members_add(ui_gathering *gathering, uint32_t number, const ui_kind *kind, const void *state, float x, float y);
 
 /**
+ * @brief Keeps a member that is covered, without updating it or showing any of its parts.
+ *
+ * A pointer over the member leaves it. A press loses its part and is canceled by the surrounding view as usual.
+ * The member remains with the component until an arrangement neither shows it nor keeps it covered.
+ *
+ * @param gathering the arrangement. A trial or a failed arrangement does nothing
+ * @param number member number, 1 to below #UI_MEMBERS. An absent member stays absent
+ */
+void ui_members_cover(ui_gathering *gathering, uint32_t number);
+
+/**
  * @brief Ends the arrangement and releases the members the new state no longer has.
  * @param gathering the arrangement
  * @return the parts and the time of the next change, or #UI_ARRANGED_NOT when there were too many parts or memory ran out
@@ -103,6 +114,14 @@ ui_arranged ui_members_end(ui_gathering *gathering);
  * @param target its clear picture
  */
 void ui_members_paint(const void *memory, const ui_part *part, ui_target *target);
+
+/**
+ * @brief Gives a member the question about the density of its picture. Use as ui_kind::density with ui_members_paint().
+ * @param memory the members
+ * @param name name of the part within the whole component
+ * @return pixels per point, zero without a member or a fixed density
+ */
+float ui_members_density(const void *memory, uint32_t name);
 
 /**
  * @brief Hands a press on to the member it belongs to. A pointer that went on to another member leaves the one before.

@@ -20,6 +20,8 @@
 #define CONTROL_SCROLL_BAR_SHORTEST 48.0F
 /** @brief Points around the track: a hand reaches it 4 points beside it, and the ring lies around that. */
 #define CONTROL_SCROLL_BAR_ROOM 10.0F
+/** @brief How far beside the track a hand still reaches it, in points. */
+#define CONTROL_SCROLL_BAR_REACH 4.0F
 
 /** @brief The parts of a scroll bar. */
 enum {
@@ -56,5 +58,12 @@ typedef struct {
  * @return the kind for ui_view_open()
  */
 const ui_kind *control_scroll_bar_kind(void);
+
+/**
+ * @brief Gives a list the distance its slider travels from the first row to the last.
+ * @param state borrowed state of a scroll bar, read only during this call
+ * @return points of travel, zero for NULL, an invalid state or a slider that fills the track
+ */
+float control_scroll_bar_travel(const control_scroll_bar *state);
 
 #endif

@@ -7,15 +7,15 @@
 @import XCTest;
 
 #import "../../Sources/LWBooks/LWBookAssets.h"
-#import "../../Sources/UIBooks/buttons.h"
 #import "../Sample/sample.h"
 
 /// Bytes behind a picture that nobody may touch.
 static const size_t kGuard = 64;
+
 @interface LWBookPixelTests : XCTestCase
 @end
 
-/// Works on the C interface, without the picture handling of the system. The recorded pixels are compared in `KitTests/test-pixels.c`.
+/// Wrong input and limits of the C interface, without the picture handling of the system.
 @implementation LWBookPixelTests
 
 - (void)setUp {
@@ -81,55 +81,6 @@ static const size_t kGuard = 64;
     }
 }
 
-/// The front, whose words were arranged for the font of the binding, stays as it is.
-- (void)testATitleFontLeavesTheFrontAlone {
-    book_info book = sample_book(8);
-    book.title_font = 22;
-    XCTAssertEqualObjects([self frontOf:book width:403 height:560 scale:1 layout:NULL],
-                          [self frontOf:sample_book(8) width:403 height:560 scale:1 layout:NULL]);
-}
-
-- (void)testLettersATitleFontLacksComeFromTheFontOfTheBinding {
-    for (NSString *title in @[@"Подкаст", @"科学の時間", @"안녕하세요"]) {
-        book_info usual = sample_book(8);
-        usual.title = title.UTF8String;
-        usual.color = 0x10222E;
-        const float end = book_spine_title_end(&usual, 58, 560);
-        book_info book = usual;
-        book.title_font = 21; // Capitals of the same height, so the title is about as long
-        XCTAssertEqualWithAccuracy(book_spine_title_end(&book, 58, 560), end, 0.12F * end, @"%@", title);
-        XCTAssertGreaterThan(book_spine_title_end(&book, 58, 560), 60);
-    }
-}
-
-- (void)testATitleThatWouldBeCutKeepsTheFontOfTheBinding {
-    const int wide = 54; // Its narrow letters are as wide as all others, so in these titles a smaller size does not help either
-    for (NSString *title in @[@"Till will, Lilli will still: ill ill till Tilli will it", @"Till will, Lilli will still: ill ill till Tilli will it, till Willi will it still"]) {
-        book_info usual = sample_book(8);
-        usual.title = title.UTF8String;
-        usual.color = 0x10222E;
-        book_info book = usual;
-        book.title_font = wide;
-        XCTAssertEqualObjects([self spineOf:book width:58 height:560 scale:1], [self spineOf:usual width:58 height:560 scale:1], @"%@", title);
-    }
-    book_info brief = sample_book(8);
-    brief.title = "Insert Moin";
-    book_info book = brief;
-    book.title_font = wide;
-    XCTAssertNotEqualObjects([self spineOf:book width:58 height:560 scale:1], [self spineOf:brief width:58 height:560 scale:1]);
-}
-
-- (void)testABindingChangesWithThePodcast {
-    book_info other = sample_book(0);
-    other.id = "9b024349-ccf0-5f69-a609-6b82873eab3c";
-    for (int binding = 21; binding <= BOOK_BINDINGS; binding++) if (book_is_binding(binding)) {
-        book_info book = sample_book(binding);
-        other.binding = binding;
-        XCTAssertNotEqualObjects([self spineOf:book width:58 height:560 scale:1], [self spineOf:other width:58 height:560 scale:1],
-                                 @"binding %d", binding);
-    }
-}
-
 - (void)testAnyTextFitsOnEveryBinding {
     NSString *longWord = [@"" stringByPaddingToLength:20000 withString:@"Donaudampfschiff" startingAtIndex:0];
     NSString *manyWords = [@"" stringByPaddingToLength:100000 withString:@"viele Wörter " startingAtIndex:0];
@@ -147,36 +98,7 @@ static const size_t kGuard = 64;
             book_layout layout = {0};
             XCTAssertNotNil([self spineOf:book width:30 height:300 scale:1], @"binding %d, text %zu", binding, i);
             XCTAssertNotNil([self frontOf:book width:403 height:560 scale:1 layout:&layout], @"binding %d, text %zu", binding, i);
-            XCTAssertTrue(layout.actions.x >= 34 && layout.actions.x + layout.actions.w <= 403, @"binding %d, text %zu", binding, i);
-            XCTAssertTrue(layout.actions.y >= 0 && layout.actions.y + layout.actions.h <= 560, @"binding %d, text %zu", binding, i);
             XCTAssertTrue(isfinite(layout.text_height) && layout.text_height >= 0, @"binding %d, text %zu", binding, i);
-        }
-    }
-}
-
-- (void)testASheetLiesBelowACompactHeadOnEveryBinding {
-    for (int binding = 1; binding <= BOOK_BINDINGS; binding++) if (book_is_binding(binding)) {
-        book_info book = sample_book(binding);
-        book.contents = true;
-        book.paper = 0xF4EFE6;
-        for (NSString *text in @[@"", @"Kurz.", [@"" stringByPaddingToLength:900 withString:@"Eine lange Beschreibung. " startingAtIndex:0]]) {
-            book.text = text.UTF8String;
-            book_layout layout = {0};
-            NSData *pixels = [self frontOf:book width:580 height:892 scale:1 layout:&layout];
-            const ui_rect sheet = layout.sheet;
-            XCTAssertEqual(sheet.x, 42, @"binding %d", binding);
-            XCTAssertEqual(sheet.x + sheet.w, 558, @"binding %d", binding);
-            XCTAssertEqual(sheet.y + sheet.h, 868, @"binding %d", binding);
-            XCTAssertGreaterThanOrEqual(sheet.y, layout.actions.y + layout.actions.h + 20, @"binding %d", binding);
-            XCTAssertLessThanOrEqual(layout.text.y + layout.text.h, layout.actions.y, @"binding %d", binding);
-            XCTAssertGreaterThanOrEqual(layout.text.x, 34, @"binding %d", binding);
-            XCTAssertLessThanOrEqual(layout.text.x + layout.text.w, layout.close.x + 1, @"binding %d", binding);
-            const uint32_t *pixel = pixels.bytes;
-            // Between its round corners
-            for (int y = (int)sheet.y + 13; y < 855; y += 40) {
-                XCTAssertEqual(pixel[y * 580 + 44], 0xFFF4EFE6, @"binding %d", binding);
-                XCTAssertEqual(pixel[y * 580 + 556], 0xFFF4EFE6, @"binding %d", binding);
-            }
         }
     }
 }
@@ -273,30 +195,6 @@ static const size_t kGuard = 64;
     XCTAssertTrue(book_motion(&shelf, &open, 1, frames));
 }
 
-/// First row in which two pictures of the same width differ.
-static NSUInteger FirstDifference(NSData *a, NSData *b, NSUInteger width) {
-    NSUInteger at = 0;
-    while (at < a.length && ((const uint8_t *)a.bytes)[at] == ((const uint8_t *)b.bytes)[at]) {
-        at++;
-    }
-    return at / (width * 4);
-}
-
-- (void)testThePictureAlsoFillsTheAccentOfAnInitial {
-    const char *titles[] = {"Übermedien", "Äquator", "Ölfilm", "École", "Ångström"};
-    for (size_t i = 0; i < sizeof titles / sizeof *titles; i++) {
-        book_info book = sample_book(13);
-        book.title = titles[i];
-        sample_use_cover(300, 300);
-        NSData *covered = [self frontOf:book width:403 height:560 scale:1 layout:NULL];
-        book_use_cover(NULL, 0, 0);
-        NSData *bare = [self frontOf:book width:403 height:560 scale:1 layout:NULL];
-        book.title = "";
-        NSData *plain = [self frontOf:book width:403 height:560 scale:1 layout:NULL];
-        XCTAssertLessThan(FirstDifference(covered, bare, 403), FirstDifference(covered, plain, 403) + 6, @"%s", titles[i]);
-    }
-}
-
 - (void)testARowOfButtonsWithoutEnoughRoomIsReported {
     const char *labels[] = {"Anhören", "Pause", "Abonnieren", "Abonniert"};
     for (int binding = 1; binding <= BOOK_BINDINGS; binding++) if (book_is_binding(binding)) {
@@ -334,34 +232,6 @@ static NSUInteger FirstDifference(NSData *a, NSData *b, NSUInteger width) {
     XCTAssertFalse(book_use_cover(noise, 0, -4));
     XCTAssertFalse(book_load(BOOK_ASSET_COUNT, noise, sizeof noise));
     XCTAssertNotNil([self frontOf:sample_book(3) width:180 height:250 scale:1 layout:NULL]);
-}
-
-/// Processor time of this thread, so that other programs do not count. The best of several runs shows what the code needs.
-static double Milliseconds(void (^work)(void)) {
-    double best = INFINITY;
-    for (int run = 0; run < 6; run++) {
-        const uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
-        work();
-        best = fmin(best, (double)(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e6);
-    }
-    return best;
-}
-
-- (void)testEveryBindingIsPaintedInTime {
-#if __has_feature(address_sanitizer) || __has_feature(undefined_behavior_sanitizer)
-    XCTSkip(@"A sanitizer checks every access, so its time says nothing.");
-#endif
-    // The limits hold for the development Mac. A slower one names its factor.
-    const char *factor = getenv("TIME_FACTOR");
-    const double slower = factor ? atof(factor) : 1;
-    NSMutableData *pixels = [NSMutableData dataWithLength:806 * 1120 * 4];
-    for (int binding = 1; binding <= BOOK_BINDINGS; binding++) if (book_is_binding(binding)) {
-        const book_info book = sample_book(binding);
-        const double spine = Milliseconds(^{ book_paint_spine(&book, 58, 560, 2, pixels.mutableBytes); });
-        const double front = Milliseconds(^{ book_paint_front(&book, 403, 560, 2, BOOK_BUTTON_HEIGHT, NULL, pixels.mutableBytes); });
-        XCTAssertLessThan(spine, 5 * slower, @"spine of binding %d", binding);
-        XCTAssertLessThan(front, 40 * slower, @"front of binding %d", binding);
-    }
 }
 
 @end

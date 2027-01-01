@@ -32,6 +32,8 @@
 #define CONTROL_LONG_LAMP_WIDTH 24.0F
 /** @brief Height of that lamp in points. */
 #define CONTROL_LONG_LAMP_HEIGHT 6.0F
+/** @brief Points from the slot of a key up to the middle of the round lamp above it. */
+#define CONTROL_LAMP_RISE 7.0F
 /** @brief Points around a lamp for its glow. */
 #define CONTROL_LAMP_ROOM 12.0F
 

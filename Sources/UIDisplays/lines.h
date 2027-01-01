@@ -21,6 +21,7 @@ typedef struct {
     bool pointed; /**< @brief True under a pointer. */
     bool carried; /**< @brief True while a hand carries it. */
     int number;   /**< @brief Columns for the numbers of all lines. */
+    int quarters; /**< @brief Quarters heard on a separate chapter line, zero elsewhere. */
 } line_look;
 
 /**
@@ -29,6 +30,14 @@ typedef struct {
  * @return the rows of dots. The ground of a line has one less
  */
 int display_line_pitch(display_list_form form);
+
+/**
+ * @brief Fraction of the present chapter at a place on the list.
+ * @param columns columns of dots in the list, with room for a ground
+ * @param x horizontal position in points from the left edge of the glass
+ * @return the fraction from zero to one
+ */
+float display_line_share(int columns, float x);
 
 /**
  * @brief Room for the numbers of all lines, so that their texts begin at the same column.

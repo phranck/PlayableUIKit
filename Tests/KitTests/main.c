@@ -4,6 +4,7 @@
  */
 #include "check.h"
 #include <stdlib.h>
+#include <ui/member.h>
 
 int failures = 0;
 
@@ -45,6 +46,32 @@ ui_font *open_font(const char *assets, const char *name) {
     return font;
 }
 
+ui_part part_named(const ui_view *view, uint32_t name) {
+    int count = 0;
+    const ui_part *const parts = ui_view_parts(view, &count);
+    for (int index = 0; index < count; index++) {
+        if (parts[index].name == name) {
+            return parts[index];
+        }
+    }
+    return (ui_part){0};
+}
+
+ui_part member_part(const ui_view *view, uint32_t member, uint32_t name) {
+    return part_named(view, ui_member_name(member, name));
+}
+
+ui_part first_part(const ui_view *view, uint32_t member) {
+    int count = 0;
+    const ui_part *const parts = ui_view_parts(view, &count);
+    for (int index = 0; index < count; index++) {
+        if (ui_member_number(parts[index].name) == member) {
+            return parts[index];
+        }
+    }
+    return (ui_part){0};
+}
+
 /**
  * @brief Runs the tests.
  * @param count     number of arguments
@@ -66,7 +93,6 @@ int main(int count, char *arguments[]) {
     test_search(arguments[1]);
     test_letters();
     test_display();
-    test_levels();
     test_glass();
     test_screen();
     test_list();
@@ -76,6 +102,7 @@ int main(int count, char *arguments[]) {
     test_picture();
     test_fader();
     test_scroll_bar();
+    test_area();
     test_plate();
     test_caption(arguments[1]);
     test_label(arguments[1]);
@@ -89,6 +116,9 @@ int main(int count, char *arguments[]) {
     test_alert(arguments[1]);
     test_page_head();
     test_module(arguments[1]);
+    test_cover();
+    test_arrangement();
+    test_progress();
     test_examples(arguments[1]);
     (void)printf("PlayableUIKit: the tests ended with %d failures.\n", failures);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

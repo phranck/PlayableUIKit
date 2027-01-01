@@ -31,6 +31,8 @@
 #define WAVE 9
 /** @brief Seconds until the bars of the analyzer have risen. */
 #define RISEN 0.05
+/** @brief Dots that stay free around the bars. */
+#define EDGE 2
 /** @brief A text that is longer than a display. */
 #define LONG_TEXT "Everything is playable, also what is longer than its display"
 
@@ -41,6 +43,13 @@ typedef struct {
     display_phosphor phosphor; /**< @brief Color of its light. */
     display_text text;         /**< @brief The text. */
 } named_screen;
+
+/** @brief An analyzer and its name. */
+typedef struct {
+    const char *name;          /**< @brief Name of the example. */
+    display_analyzer analyzer; /**< @brief Its state without its area and its levels. */
+    bool parted;               /**< @brief True when left and right stand side by side. */
+} named_analyzer;
 
 /** @brief A list and its name. */
 typedef struct {
@@ -118,6 +127,14 @@ static const named_screen SCREENS[] = {
     {"Empty", LOW_GLASS, DISPLAY_BLUE, {.text = "", .line = {.length = COLUMNS}}},
 };
 
+/** @brief The analyzers. */
+static const named_analyzer ANALYZERS[] = {
+    {"One row of bars", {.dimmed = false}, false},
+    {"Left and right", {.dimmed = false}, true},
+    {"From the middle", {.from_middle = true}, false},
+    {"Dimmed", {.dimmed = true}, false},
+};
+
 /** @brief The chapters of an episode. */
 static const display_list_line CHAPTERS[] = {
     {.title = "Welcome", .behind = "00:00"},
@@ -166,6 +183,21 @@ static void begin_glass(examples *set, example_title title, float height) {
 }
 
 /**
+ * @brief The levels of a sound in which every band has another height.
+ * @return the levels
+ */
+static display_levels wave(void) {
+    display_levels levels = {.count = BANDS};
+    float reading[BANDS];
+    for (int band = 0; band < BANDS; band++) {
+        reading[band] = (float)(band % WAVE + 1) / (float)WAVE;
+    }
+    display_levels_take(&levels, reading, BANDS);
+    (void)display_levels_advance(&levels, RISEN, true);
+    return levels;
+}
+
+/**
  * @brief The bars of an analyzer, which a host draws.
  * @param set the examples
  */
@@ -175,18 +207,35 @@ static void make_drawing(examples *set) {
         set->failed = true;
         return;
     }
-    display_levels levels = {.count = BANDS};
-    float reading[BANDS];
-    for (int band = 0; band < BANDS; band++) {
-        reading[band] = (float)(band % WAVE + 1) / (float)WAVE;
-    }
-    display_levels_take(&levels, reading, BANDS);
-    (void)display_levels_advance(&levels, RISEN, true);
+    const display_levels levels = wave();
     display_draw_analyzer(set->drawing, 0, &levels, NULL, false);
     const display_screen screen = {.pane = {.phosphor = DISPLAY_BLUE, .width = GLASS_WIDTH, .height = LOW_GLASS},
                                    .drawing = set->drawing};
     begin_glass(set, (example_title){"Display", "Drawing of the host"}, LOW_GLASS);
     example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
+}
+
+/**
+ * @brief All analyzers.
+ * @param set the examples
+ */
+static void make_analyzers(examples *set) {
+    const display_levels levels = wave();
+    const display_levels both[] = {levels, levels};
+    const display_levels *const kept = example_keep(set, both, sizeof both);
+    for (int index = 0; index < UI_COUNT(ANALYZERS); index++) {
+        display_analyzer *const analyzer = example_keep(set, &ANALYZERS[index].analyzer, sizeof(display_analyzer));
+        if (kept == NULL || analyzer == NULL) {
+            return;
+        }
+        analyzer->area = (display_area){EDGE, EDGE, COLUMNS - 2 * EDGE, LOW_ROWS - 2 * EDGE};
+        analyzer->levels = kept;
+        analyzer->channels = ANALYZERS[index].parted ? kept : NULL;
+        const display_screen screen = {.pane = {.phosphor = DISPLAY_BLUE, .width = GLASS_WIDTH, .height = LOW_GLASS},
+                                       .analyzer = analyzer};
+        begin_glass(set, (example_title){"Analyzer", ANALYZERS[index].name}, LOW_GLASS);
+        example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
+    }
 }
 
 /**
@@ -301,5 +350,6 @@ void make_displays(examples *set) {
         example_show(set, display_screen_kind(), example_keep(set, &screen, sizeof screen), EXAMPLE_MARGIN, EXAMPLE_MARGIN);
     }
     make_drawing(set);
+    make_analyzers(set);
     make_lists(set);
 }

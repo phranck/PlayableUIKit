@@ -64,6 +64,16 @@ static float odd_width(float width) { return 2.0F * ceilf((width - 1.0F) / 2.0F)
  */
 static bool is_sign(control_sign sign) { return sign == CONTROL_MINUS_SIGN || sign == CONTROL_PLUS_SIGN; }
 
+/**
+ * @brief Width of a caption after the letters it cannot show have been removed.
+ * @param font font of the word, or NULL for no word
+ * @param text the cleaned word, empty for no word
+ * @return the width in whole points, zero when there is nothing to print
+ */
+static float clean_width(const ui_font *font, const char *text) {
+    return text[0] == '\0' ? 0.0F : odd_width(text_width(font, text));
+}
+
 float control_caption_width(const control_caption *state) {
     if (is_sign(state->sign)) {
         return SIGN_WIDTH;
@@ -72,7 +82,7 @@ float control_caption_width(const control_caption *state) {
     if (state->font != NULL && state->text != NULL) {
         ui_text_clean(state->font, state->text, text, sizeof text);
     }
-    return text[0] == '\0' ? 0.0F : odd_width(text_width(state->font, text));
+    return clean_width(state->font, text);
 }
 
 /**
@@ -109,9 +119,9 @@ static ui_arranged arrange(void *memory, const void *given, double time, const u
                          memcmp(next.text, caption->text, sizeof next.text) != 0;
     next.print = ui_picture_number(caption->print, changed);
     *caption = next;
-    parts[0] = (ui_part){.name = CONTROL_CAPTION_PRINT,
-                         .picture = next.print,
-                         .place = {0.0F, 0.0F, control_caption_width(state), CONTROL_CAPTION_HEIGHT}};
+    const float width = is_sign(next.sign) ? SIGN_WIDTH : clean_width(next.font, next.text);
+    parts[0] =
+        (ui_part){.name = CONTROL_CAPTION_PRINT, .picture = next.print, .place = {0.0F, 0.0F, width, CONTROL_CAPTION_HEIGHT}};
     return (ui_arranged){1, INFINITY};
 }
 
