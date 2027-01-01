@@ -165,5 +165,9 @@ export const DOT_PITCH = 2;
 export const DISPLAY_PAD = 5;
 /** Radius of the corners of a display in points. */
 export const DISPLAY_CORNER = 6;
+/** Pixels along each side of a color matrix. */
+export const MATRIX_SIDE = 136;
+/** Longest side of a source picture in pixels. */
+export const PICTURE_LONGEST = 16384;
 /** The most bands of an analyzer. */
 export const MOST_BANDS = 48;

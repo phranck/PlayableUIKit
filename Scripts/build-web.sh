@@ -60,7 +60,7 @@ kit_link=$!
 link_module player 'PlutoVG UIBase UIDisplays UIControls pictures displays controls' \
     display_open display_close display_columns display_rows display_clear display_color display_field_length \
     display_paint_lattice display_paint_frame display_paint_shade display_levels_take display_levels_advance \
-    display_text_from_the_right \
+    display_text_from_the_right display_paint_color_matrix \
     ui_view_open ui_view_close ui_view_update ui_view_parts ui_view_next ui_view_paint ui_view_part_at ui_font_open \
     control_caption_kind control_fader_kind control_key_kind control_lamp_kind control_plate_kind control_recess_kind \
     control_scroll_bar_kind control_plate_color control_print_color &

@@ -1,6 +1,6 @@
 /** @file The displays of the app. The kit knows every dot and its light, and the page only puts them on a canvas. */
 import { KitModule } from './module.js';
-import { ALIGNMENT, FACE, RUN, RUN_NUMBERS } from './values.js';
+import { ALIGNMENT, FACE, MATRIX_SIDE, PICTURE_LONGEST, PIXEL_BYTES, RUN, RUN_NUMBERS } from './values.js';
 
 /** Bytes an ellipsis and the closing zero need. */
 const CUT_ROOM = new TextEncoder().encode('…\0').length;
@@ -101,6 +101,33 @@ export class DisplayKit {
   paintLattice(columns, rows, scale) {
     const { exports } = this.kit, width = exports.display_field_length(columns), height = exports.display_field_length(rows);
     return this.kit.picture({ width, height, scale }, pixels => exports.display_paint_lattice(columns, rows, scale, pixels));
+  }
+
+  /**
+   * Samples an image once for the 45 by 45 color matrix. Keep the original for full resolution.
+   * @param {import('./module.js').Picture} picture square sRGB image in straight RGBA, top row first, without padding
+   * @returns {import('./module.js').Picture} independent opaque RGBA image with reflection and shadow.
+   * Clip it to the frame with a corner radius of 10 pixels at the native size of `MATRIX_SIDE` pixels.
+   * @throws {RangeError} for invalid dimensions, missing bytes or insufficient memory
+   */
+  paintColorMatrix({ width, height, pixels }) {
+    if (!Number.isInteger(width) || width !== height || width < 1 || width > PICTURE_LONGEST ||
+        !(pixels instanceof Uint8ClampedArray) || pixels.length !== width * height * PIXEL_BYTES) {
+      throw new RangeError('The color matrix needs a square RGBA picture.');
+    }
+    return this.kit.within(hold => {
+      const source = hold(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
+      const bytes = this.kit.bytes(source, pixels.length);
+      // Only the copy in the module becomes premultiplied BGRA.
+      for (let at = 0; at < bytes.length; at += PIXEL_BYTES) {
+        const red = bytes[at], alpha = bytes[at + 3];
+        bytes[at] = Math.round(bytes[at + 2] * alpha / 255);
+        bytes[at + 1] = Math.round(bytes[at + 1] * alpha / 255);
+        bytes[at + 2] = Math.round(red * alpha / 255);
+      }
+      return this.kit.pixels(MATRIX_SIDE, MATRIX_SIDE, output =>
+        this.kit.exports.display_paint_color_matrix(source, pixels.length, width, output, MATRIX_SIDE * MATRIX_SIDE * PIXEL_BYTES));
+    });
   }
 
   /** Paints the dark frame of a display with its glass, in points and pixels per point. */

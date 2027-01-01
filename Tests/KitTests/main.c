@@ -68,6 +68,7 @@ int main(int count, char *arguments[]) {
     test_display();
     test_levels();
     test_glass();
+    test_matrix();
     test_screen();
     test_list();
     test_lamp();

@@ -88,6 +88,9 @@ void test_levels(void);
 /** @brief Tests of the glass of a display and the lines between its dots. */
 void test_glass(void);
 
+/** @brief Tests of color sampling and buffer bounds. */
+void test_matrix(void);
+
 /** @brief Tests of a finished display with texts. */
 void test_screen(void);
 /** @brief Tests of a list in a display. */

@@ -19,7 +19,7 @@ set -euo pipefail
 objects=$1
 
 # What our modules take from the C library: memory, searches in a text, sorting and arithmetic.
-readonly allowed='calloc|malloc|realloc|free|qsort|memcpy|memset|memcmp|memmove|strlen|strchr|strcspn|strstr|bzero|sqrtf?|floorf?|ceilf?|fabsf?|fminf?|fmaxf?|fmodf?|roundf?|lroundf'
+readonly allowed='calloc|malloc|realloc|free|qsort|memcpy|memset|memcmp|memmove|strlen|strchr|strcspn|strstr|bzero|exp|pow|sqrtf?|floorf?|ceilf?|fabsf?|fminf?|fmaxf?|fmodf?|roundf?|lroundf'
 # What the compiler adds by itself, for its checks of memory among others and `bcmp` for a `memcmp` that only asks whether two
 # places are equal, and `assert` in stb_truetype, which only ends the program.
 readonly added='bcmp|__assert_(rtn|fail)|memset_pattern(4|8|16)|__mem(cpy|set|move)_chk|__stack_chk_(fail|guard)|__chkstk_darwin|_GLOBAL_OFFSET_TABLE_'

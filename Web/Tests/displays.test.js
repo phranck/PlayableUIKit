@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { DisplayKit } from '../Kit/displays.js';
-import { ALIGNMENT, DISPLAY_CORNER, FACE, MOST_BANDS, PHOSPHOR, TONE } from '../Kit/values.js';
+import { ALIGNMENT, DISPLAY_CORNER, FACE, MATRIX_SIDE, MOST_BANDS, PHOSPHOR, PIXEL_BYTES, TONE } from '../Kit/values.js';
 
 const MODULE = new URL('../build/player.wasm', import.meta.url);
 
@@ -125,5 +125,22 @@ test('glass, lattice and shade have the size of the display', () => {
   for (const { width, height, pixels } of [kit.paintFrame(glass), kit.paintShade(glass)]) {
     assert.deepEqual([width, height], [80, 60]);
     assert.ok(pixels.some(Boolean));
+  }
+});
+
+test('a square RGBA picture keeps its bytes and the matrix accounts for opacity once', () => {
+  const source = { width: 1, height: 1, pixels: Uint8ClampedArray.of(255, 0, 0, 128) };
+  assert.equal(typeof kit.paintColorMatrix, 'function');
+  const result = kit.paintColorMatrix(source);
+  assert.deepEqual(source.pixels, Uint8ClampedArray.of(255, 0, 0, 128));
+  assert.deepEqual([result.width, result.height, result.pixels.length], [MATRIX_SIDE, MATRIX_SIDE, MATRIX_SIDE ** 2 * PIXEL_BYTES]);
+  assert.deepEqual(result, kit.paintColorMatrix({ ...source, pixels: Uint8ClampedArray.of(128, 0, 0, 255) }));
+  assert.ok(result.pixels[0] > result.pixels[2]);
+});
+
+test('an invalid picture never reaches the matrix as a truncated WebAssembly argument', () => {
+  const pixels = new Uint8ClampedArray(PIXEL_BYTES);
+  for (const [width, height] of [[0, 0], [1, 2], [2, 2], [1.5, 1.5], [2 ** 32 + 1, 2 ** 32 + 1]]) {
+    assert.throws(() => kit.paintColorMatrix({ width, height, pixels }), RangeError);
   }
 });
