@@ -1,6 +1,6 @@
 /** @file Values of PlayableUIKit. Scripts/build-web.sh writes this file from the headers of the kit. */
 /** The version of the kit. */
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 /** Bundled files in the order of `book_asset`. */
 export const ASSETS = Object.freeze([
   'source-serif.ttf',
